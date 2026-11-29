@@ -1,8 +1,78 @@
-# Compute measurements
+# Compute plan
 
-Run downloads, training and GPU checks manually. No hardware performance results
-are supplied here. The user-reported target is Windows 11, RTX 5070 Ti (16 GB,
-compute capability 12.0), and Torch 2.15.0+cu132. Record actual profile values.
+Measured memory and time budget for the token taggers (owner: user#2).
+All numbers below come from `profile.json` and `metrics.jsonl` of real runs;
+rows marked *estimate* are projections, not measurements.
+
+## Hardware and software
+
+| Item | Value |
+| --- | --- |
+| GPU | NVIDIA GeForce RTX 5070 Ti, 16 GB, compute capability 12.0 |
+| CPU / RAM | Intel Core i7-14700KF / 32 GB |
+| OS | Windows 11 |
+| Software | Python 3.12, torch 2.15.0+cu132 (CUDA 13.2), transformers 5.24.1 |
+
+## M1 LayoutLMv3-base on CORD (29 Nov 2026)
+
+Settings shared by all three seeds: bf16, batch size 2 x gradient accumulation 4
+(effective batch 8), lr 5e-5, warmup 10 %, max length 512, image size 224,
+gradient checkpointing on, early stopping patience 3, evaluation every 100
+optimizer steps (one epoch = 800 training documents = 100 optimizer steps),
+`last/` saved every 25 steps. Data: user#1's CORD split v1, train 800 and
+validation 100 documents; the test split was not used. Code: `b4f6223`
+(seed 2024's resumed segment: `70778b5`, which only changes checkpoint I/O).
+
+```powershell
+$env:PYTHONPATH = "src"
+.venv\Scripts\python.exe -m docvision.training.train_tagger --config configs\layoutlmv3.yaml --seed 13 --device cuda --output_dir checkpoints --override precision=bf16 gradient_checkpointing=true training.batch_size=2 training.grad_accum_steps=4 training.eval_every_steps=100 training.save_every_steps=25
+```
+
+| Run id | Best val F1 (step / epoch) | Stopped at (step / epoch) | s / optimizer step | Mean epoch (s) | Fit wall time | Peak GPU memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| `layoutlmv3_seed13` | 0.9707 (1200 / 12) | 1500 / 15 | 0.615 | 75.1 | 18.8 min | 2.37 GiB |
+| `layoutlmv3_seed42` | 0.9689 (800 / 8) | 1100 / 11 | 0.620 | 74.3 | 13.6 min | 2.37 GiB |
+| `layoutlmv3_seed2024` | 0.9758 (1300 / 13) | 1600 / 16 | 0.683 | 78.2 | 19.5 min * | 2.37 GiB |
+| **mean +- std** | **0.9718 +- 0.0036** | | | | | |
+
+\* Seed 2024 stopped once at step ~175-200 on a transient Windows file lock
+during checkpoint rotation and was resumed with `--resume auto` from step 175.
+Its profile covers only the resumed segment (steps 175 to 1600). The resumed
+log has no duplicated or missing steps.
+
+Other measurements:
+
+- Parameters: 125.9 M. Peak GPU memory is 2.37 GiB of 16 GB, so gradient
+  checkpointing is not needed on this GPU; it was kept on for all seeds so that
+  timings are comparable.
+- Overfit sanity check (`layoutlmv3_seed13_overfit16`, 16 training documents,
+  batch 2, no accumulation, 400 steps): loss 2.98 -> 0.005, entity F1 1.0 from
+  step 176, 0.19 s per optimizer step, 5.4 min wall time (mostly validation and
+  checkpoint writes every 20 steps).
+- Reloading each `best/` checkpoint with `load_tagger` and predicting the
+  validation split in fp32 reproduces the logged best F1 exactly. GPU inference:
+  20-22 documents/s (batch 8). No validation document exceeds 512 tokens.
+- Disk per run: `best/` 0.48 GB (model only), `last/` 1.44 GB (with optimizer
+  state, needed only for resuming).
+- `samples_per_second` in `profile.json` divides by wall time, which includes
+  validation and checkpoint writes; use `mean_seconds_per_optimizer_step` for
+  pure training speed.
+
+## Budget for the remaining experiments (*estimate*)
+
+Based on 14-20 min per M1 run on this GPU:
+
+| Experiment | Runs | Estimated GPU time |
+| --- | --- | --- |
+| M1 ablations: no layout, no image, frozen lower layers (3 seeds each) | 9 | 2-3 h |
+| B2 XLM-R text-only baseline (3 seeds) | 3 | about 1 h |
+| M2 LiLT (3 seeds) | 3 | about 1 h |
+| DocBank (max_steps budget) | 1-3 | 1-3 h |
+
+Use `training.save_every_steps=100` for new runs: it writes `last/` once per
+epoch instead of four times and lowers the chance of Windows file locks.
+
+## Reading `profile.json`
 
 The CLI writes `config.yaml`, `metrics.jsonl` and `profile.json` in
 `<output_dir>/<config_stem>_seed<seed>`, with `_overfit<N>` for sanity runs.
@@ -17,16 +87,14 @@ The CLI writes `config.yaml`, `metrics.jsonl` and `profile.json` in
 | `samples_per_second`, `samples_seen` | Training documents processed per wall-clock second and count |
 | `elapsed_seconds`, `start_global_step`, `end_global_step` | Measured fit invocation and step range |
 
-Record the seed, command, batch size, accumulation, max length and checkpointing
-switch alongside these fields. Profiling covers the current fit invocation,
-excluding initial dataset/model loading. Epoch entries with `complete: false`
-are partial segments and must not be reported as full-epoch timings.
-An already-finished resume preserves the previous useful profile.
+Profiling covers the current fit invocation, excluding initial dataset/model
+loading. Epoch entries with `complete: false` are partial segments and must not
+be reported as full-epoch timings. An already-finished resume preserves the
+previous useful profile.
 
-Validation values are the `val_f1` fields of `kind: eval` records in metrics.jsonl.
-Overfit runs evaluate the same selected training documents; they are sanity checks,
-not validation benchmarks. Suggested sanity targets are entity F1 >= 0.98 and
-recent training loss below 0.1; these are targets, not measured results.
+Validation values are the `val_f1` fields of `kind: eval` records in
+`metrics.jsonl`. Overfit runs evaluate the same selected training documents;
+they are sanity checks, not validation benchmarks.
 
 The shared CORD loader currently decodes images transiently to obtain dimensions
 during metadata parsing. The CLI retains no such images; later batching is lazy,
