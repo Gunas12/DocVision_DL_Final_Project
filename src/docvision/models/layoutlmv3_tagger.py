@@ -17,6 +17,8 @@ from transformers import (
     LayoutLMv3Processor,
 )
 
+from docvision.data.schema import LABELS
+
 
 def _merge(parent, child):
     result = copy.deepcopy(parent)
@@ -40,7 +42,7 @@ def load_config(path, overrides=(), _parents=()):
 
     Child values win; lists replace lists. Dotted overrides such as
     `training.lr=3e-5` use YAML values, including scientific-notation floats.
-    Supply labels as a YAML list or constructor argument until schema.py exists.
+    Labels default to schema.LABELS; YAML lists and constructor arguments override it.
     """
     path = Path(path).resolve()
     if path in _parents:
@@ -101,6 +103,7 @@ class LayoutLMv3Tagger(torch.nn.Module):
         _reject_test_split(config)
         self.config = copy.deepcopy(config)
         labels = config.get("labels") if labels is None else labels
+        labels = LABELS if labels is None else labels
         if not isinstance(labels, list) or not labels or any(
             not isinstance(label, str) or not label for label in labels
         ) or len(set(labels)) != len(labels):

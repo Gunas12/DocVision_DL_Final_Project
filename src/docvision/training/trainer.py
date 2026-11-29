@@ -15,6 +15,7 @@ import random
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
@@ -49,7 +50,7 @@ class Trainer:
             _reject_test_split({"split": getattr(records, "split", None)})
             if not len(records):
                 raise ValueError("Training and validation records must be nonempty")
-            for record in records:
+            for record in getattr(records, "metadata", records):
                 _reject_test_split(record)
         self.train_records, self.val_records = train_records, val_records
         self.options = self.config["training"]
@@ -111,9 +112,11 @@ class Trainer:
         if self.tracker:
             self.tracker.log_params({"config": json.dumps(self.config), "seed": self.seed, "git_commit": self.commit})
         self._log("run", config=self.config, seed=self.seed, git_commit=self.commit, precision=self.precision)
+        (self.run_dir / "config.yaml").write_text(yaml.safe_dump(self.config), encoding="utf-8")
         self._started = True
 
     def _log(self, kind, **values):
+        print(json.dumps({"kind": kind, "global_step": self.state["global_step"], **values}), flush=True)
         with (self.run_dir / "metrics.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps({"kind": kind, "global_step": self.state["global_step"], **values}) + "\n")
         if self.tracker and kind == "eval":
@@ -140,11 +143,12 @@ class Trainer:
             raise ValueError("Only validation evaluation is allowed; the test split is reserved")
         records = self.val_records if records is None else records
         _reject_test_split({"split": getattr(records, "split", None)})
-        for record in records:
+        for record in getattr(records, "metadata", records):
             _reject_test_split(record)
         self._start_run()
         predicted = self.tagger.predict_batch(records, batch_size=self.options["batch_size"])
-        gold, labels = [r["labels"] for r in records], [r["labels"] for r in predicted]
+        gold = [r["labels"] for r in getattr(records, "metadata", records)]
+        labels = [r["labels"] for r in predicted]
         if self.metric_fn:
             score = float(self.metric_fn(gold, labels))
         else:
@@ -201,7 +205,7 @@ class Trainer:
 
     def _clear_incomplete_attempt(self):
         """Remove reserved run artifacts, preserving unrelated files and directories."""
-        reserved = {"metrics.jsonl", "best", ".last.previous", ".best.previous"}
+        reserved = {"metrics.jsonl", "best", ".last.previous", ".best.previous", "config.yaml", "profile.json", ".profile.tmp"}
         for path in self.run_dir.iterdir():
             temporary = path.name.startswith((".last-", ".best-")) and path.is_dir()
             if path.name not in reserved and not temporary:
@@ -262,17 +266,62 @@ class Trainer:
         if resume:
             self.resume(resume)
         self._start_run()
+        self._begin_profile()
+        try:
+            return self._fit(stop_after)
+        finally:
+            self._write_profile()
+
+    def _begin_profile(self):
+        self._profile_start = time.perf_counter()
+        self._profile_step_start = self.state["global_step"]
+        self._step_times, self._epoch_times, self._samples, self._epoch_mark = [], [], 0, None
+        if self.device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(self.device)
+
+    def _write_profile(self):
+        """Profile this fit invocation; step timing excludes validation/checkpoint I/O."""
+        elapsed = time.perf_counter() - self._profile_start
+        epochs = list(self._epoch_times)
+        if self._epoch_mark:
+            epoch, started, _ = self._epoch_mark
+            epochs.append({"epoch": epoch, "seconds": time.perf_counter() - started, "complete": False})
+        cuda = self.device.type == "cuda"
+        steps = self.state["global_step"] - self._profile_step_start
+        profile = {"parameter_count": sum(p.numel() for p in self.tagger.parameters()),
+                   "timing_scope": "current fit; steps include collation; wall time includes validation and saves",
+                   "gpu_name": torch.cuda.get_device_name(self.device) if cuda else None,
+                   "torch_version": str(torch.__version__), "cuda_version": torch.version.cuda,
+                   "device": str(self.device), "precision": self.precision,
+                   "peak_gpu_memory_bytes": torch.cuda.max_memory_allocated(self.device) if cuda else None,
+                   "start_global_step": self._profile_step_start, "end_global_step": self.state["global_step"],
+                   "optimizer_steps": steps, "mean_seconds_per_optimizer_step": sum(self._step_times) / steps if steps else None,
+                   "epoch_seconds": epochs, "samples_seen": self._samples,
+                   "samples_per_second": self._samples / elapsed if elapsed else 0, "elapsed_seconds": elapsed}
+        path = self.run_dir / "profile.json"
+        if not steps and path.exists():
+            return  # Preserve the last useful measurement when an already-finished run is resumed.
+        temporary = self.run_dir / ".profile.tmp"
+        temporary.write_text(json.dumps(profile, indent=2), encoding="utf-8")
+        temporary.replace(path)
+        print("profile: " + json.dumps(profile), flush=True)
+
+    def _fit(self, stop_after):
         if stop_after and self.state["global_step"] >= stop_after:
             return self.state["losses"]
         batch_size, accumulation = self.options["batch_size"], self.options["grad_accum_steps"]
         while self.state["epoch"] < self.options["max_epochs"] and self.state["global_step"] < self.total_steps:
             if self.state["patience_counter"] >= self.options["early_stopping_patience"]:
                 break
+            self._epoch_mark = (self.state["epoch"], time.perf_counter(), self.state["step_in_epoch"])
             order = torch.randperm(len(self.train_records), generator=torch.Generator().manual_seed(
                 self.seed + self.state["epoch"])).tolist()
             batches = [order[i:i + batch_size] for i in range(0, len(order), batch_size)]
             self.tagger.train()
             for start in range(self.state["step_in_epoch"], len(batches), accumulation):
+                if self.device.type == "cuda":
+                    torch.cuda.synchronize(self.device)
+                step_started = time.perf_counter()
                 group = batches[start:start + accumulation]
                 self.optimizer.zero_grad(set_to_none=True)
                 loss_sum = 0.0
@@ -293,6 +342,10 @@ class Trainer:
                     self.scaler.update()
                 else:
                     self.optimizer.step()
+                if self.device.type == "cuda":
+                    torch.cuda.synchronize(self.device)
+                self._step_times.append(time.perf_counter() - step_started)
+                self._samples += sum(map(len, group))
                 self.state["step_in_epoch"] = start + len(group)
                 if not self.scaler or self.scaler.get_scale() >= scale:
                     self.scheduler.step()
@@ -314,4 +367,8 @@ class Trainer:
             if self.state["last_eval_step"] != self.state["global_step"]:
                 self.evaluate()
             self.save_checkpoint()
+            epoch, started, cursor = self._epoch_mark
+            self._epoch_times.append({"epoch": epoch, "seconds": time.perf_counter() - started,
+                                      "complete": cursor == 0 and self.state["step_in_epoch"] == 0})
+            self._epoch_mark = None
         return self.state["losses"]

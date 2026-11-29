@@ -1,5 +1,6 @@
 seed: 13  # Project seeds: 13, 42, 2024.
 precision: fp32  # bf16 | fp16 | fp32
+labels: null  # Use docvision.data.schema.LABELS; override with a YAML list.
 training:
   batch_size: 2
   grad_accum_steps: 4
@@ -13,7 +14,7 @@ training:
   save_every_steps: 100
 max_length: 512
 num_workers: 0
-output_dir: checkpoints/layoutlmv3
+output_dir: checkpoints
 gradient_checkpointing: false
 tracking:
   experiment_name: docvision

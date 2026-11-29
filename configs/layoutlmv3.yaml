@@ -1,4 +1,5 @@
 inherit: base.yaml
+dataset: cord
 model:
   name: layoutlmv3
   pretrained: microsoft/layoutlmv3-base
