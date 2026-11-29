@@ -2,6 +2,7 @@
 import json
 import os
 import random
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -32,6 +33,7 @@ from docvision.models.layoutlmv3_tagger import (
     validate_boxes,
 )
 from docvision.training import train_tagger as cli
+from docvision.training import trainer as trainer_module
 from docvision.training.trainer import Trainer, resolve_precision
 
 
@@ -602,3 +604,65 @@ def test_training_completion_is_the_final_output(training_case, capsys, options,
     line = capsys.readouterr().out.splitlines()[-1]
     assert line.startswith(f"training_complete: reason={reason}, global_step={trainer.state['global_step']},")
     assert "best_val_f1=" in line
+
+
+@pytest.mark.parametrize("phase", ["rotate", "publish", "recover", "cleanup"])
+@pytest.mark.parametrize("winerror", [5, 32])
+def test_windows_checkpoint_locks_are_retried(training_case, monkeypatch, phase, winerror):
+    trainer = training_case()
+    trainer.fit(stop_after=1)
+    checkpoint = trainer.run_dir / "last"
+    previous = trainer.run_dir / ".last.previous"
+    replace, remove = Path.replace, trainer_module.shutil.rmtree
+    if phase == "recover":
+        checkpoint.replace(previous)
+    failures = []
+
+    def busy(operation, *paths, **kwargs):
+        source = Path(paths[0])
+        matches = ((phase == "rotate" and source == checkpoint) or
+                   (phase == "publish" and source.name.startswith(".last-")) or
+                   (phase in ("recover", "cleanup") and source == previous))
+        if matches and len(failures) < 2:
+            failures.append(True)
+            error = PermissionError("checkpoint is temporarily locked")
+            error.winerror = winerror
+            raise error
+        return operation(*paths, **kwargs)
+
+    monkeypatch.setattr(Path, "replace", lambda *paths: busy(replace, *paths))
+    monkeypatch.setattr(trainer_module.shutil, "rmtree", lambda *paths, **kwargs: busy(remove, *paths, **kwargs))
+    sleep = Mock()
+    monkeypatch.setattr(trainer_module.time, "sleep", sleep)
+    trainer.resume() if phase == "recover" else trainer.save_checkpoint()
+    assert len(failures) == sleep.call_count == 2
+    assert checkpoint.is_dir() and not previous.exists()
+    restored = torch.load(checkpoint / "trainer_state.pt", weights_only=False)
+    assert restored["global_step"] == 1 and restored["optimizer"]["state"]
+
+
+@pytest.mark.parametrize("winerror", [5, None])
+def test_failed_checkpoint_publication_restores_prior_state(training_case, monkeypatch, winerror):
+    trainer = training_case()
+    trainer.fit(stop_after=1)
+    state_path = trainer.run_dir / "last" / "trainer_state.pt"
+    prior = state_path.read_bytes()
+    replace = Path.replace
+
+    def fail(source, target):
+        if source.name.startswith(".last-"):
+            error = OSError("persistent publication failure")
+            if winerror is not None:
+                error.winerror = winerror
+            raise error
+        return replace(source, target)
+
+    monkeypatch.setattr(Path, "replace", fail)
+    sleep = Mock()
+    monkeypatch.setattr(trainer_module.time, "sleep", sleep)
+    with pytest.raises(OSError, match="persistent publication failure") as caught:
+        trainer.save_checkpoint()
+    assert sleep.call_count == (7 if winerror is not None else 0)
+    assert state_path.read_bytes() == prior and not (trainer.run_dir / ".last.previous").exists()
+    if winerror is not None:
+        assert "--resume auto" in caught.value.__notes__[0]

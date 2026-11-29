@@ -166,12 +166,29 @@ class Trainer:
             self.save_checkpoint("best")
         return score
 
+    def _checkpoint_io(self, operation, *paths):
+        """Retry transient Windows locks; bound all rename/delete targets to this run."""
+        if any(path.resolve().parent != self.run_dir for path in paths):
+            raise ValueError("Checkpoint I/O must stay inside the run directory")
+        for attempt in range(8):
+            try:
+                return operation(*paths)
+            except OSError as error:
+                if getattr(error, "winerror", None) not in (5, 32, 33, 145):
+                    raise
+                if attempt == 7:
+                    error.add_note("Checkpoint I/O stayed locked. Close programs using the run directory, then retry with --resume auto; the prior checkpoint is retained.")
+                    raise
+                delay = min(0.1 * 2 ** attempt, 2.0)
+                logging.getLogger(__name__).warning("Windows checkpoint lock: retry %d/7 in %.1fs (%s)", attempt + 1, delay, paths)
+                time.sleep(delay)
+
     def _recover(self, name):
         path, previous = self.run_dir / name, self.run_dir / f".{name}.previous"
         if previous.exists() and previous.resolve().parent != self.run_dir:
             raise ValueError("Checkpoint backup must stay inside the run directory")
         if not path.exists() and previous.exists():
-            previous.replace(path)
+            self._checkpoint_io(Path.replace, previous, path)
         return path
 
     def save_checkpoint(self, name="last"):
@@ -180,7 +197,7 @@ class Trainer:
             raise ValueError("Checkpoint name must be last or best")
         self._start_run()
         path, previous = self._recover(name), self.run_dir / f".{name}.previous"
-        with tempfile.TemporaryDirectory(prefix=f".{name}-", dir=self.run_dir) as temporary:
+        with tempfile.TemporaryDirectory(prefix=f".{name}-", dir=self.run_dir, ignore_cleanup_errors=True) as temporary:
             directory = Path(temporary)
             self.tagger.save_pretrained(directory)
             (directory / "config.yaml").write_text(yaml.safe_dump(self.config), encoding="utf-8")
@@ -193,15 +210,15 @@ class Trainer:
                          "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}
             torch.save(state, directory / "trainer_state.pt")
             if previous.exists():
-                shutil.rmtree(previous)
+                self._checkpoint_io(shutil.rmtree, previous)
             if path.exists():
-                path.replace(previous)
+                self._checkpoint_io(Path.replace, path, previous)
             try:
-                directory.replace(path)
+                self._checkpoint_io(Path.replace, directory, path)
             finally:
                 self._recover(name)
             if previous.exists():
-                shutil.rmtree(previous)
+                self._checkpoint_io(shutil.rmtree, previous)
 
     def _clear_incomplete_attempt(self):
         """Remove reserved run artifacts, preserving unrelated files and directories."""
