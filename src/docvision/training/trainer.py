@@ -268,9 +268,19 @@ class Trainer:
         self._start_run()
         self._begin_profile()
         try:
-            return self._fit(stop_after)
+            losses = self._fit(stop_after)
         finally:
             self._write_profile()
+        step, reason = self.state["global_step"], "max_epochs"
+        if self.options.get("max_steps") is not None and step >= self.options["max_steps"]:
+            reason = "max_steps"
+        elif stop_after is not None and step >= stop_after:
+            reason = "stop_after"
+        elif self.state["patience_counter"] >= self.options["early_stopping_patience"]:
+            reason = "early_stopping"
+        best = self.state["best_metric"]
+        print(f"training_complete: reason={reason}, global_step={step}, best_val_f1={best if math.isfinite(best) else 'not_evaluated'}", flush=True)
+        return losses
 
     def _begin_profile(self):
         self._profile_start = time.perf_counter()

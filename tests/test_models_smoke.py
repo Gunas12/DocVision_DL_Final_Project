@@ -589,3 +589,16 @@ def test_profile_gpu_metadata_with_mocked_cuda(training_case, monkeypatch):
     reset.assert_called_once_with(trainer.device)
     profile = json.loads((trainer.run_dir / "profile.json").read_text())
     assert profile["gpu_name"] == "mock GPU" and profile["peak_gpu_memory_bytes"] == 4096
+
+
+@pytest.mark.parametrize("options, stop_after, reason", [
+    ({"max_steps": 1}, None, "max_steps"), ({"max_epochs": 1}, None, "max_epochs"),
+    ({"eval_every_steps": 1, "early_stopping_patience": 1}, None, "early_stopping"),
+    ({}, 1, "stop_after"),
+])
+def test_training_completion_is_the_final_output(training_case, capsys, options, stop_after, reason):
+    trainer = training_case(metric_fn=lambda gold, predicted: 0.5, **options)
+    trainer.fit(stop_after=stop_after)
+    line = capsys.readouterr().out.splitlines()[-1]
+    assert line.startswith(f"training_complete: reason={reason}, global_step={trainer.state['global_step']},")
+    assert "best_val_f1=" in line
