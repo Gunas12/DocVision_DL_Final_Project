@@ -10,6 +10,7 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("transformers")
 
 import numpy as np
+from PIL import Image
 from tokenizers import Tokenizer
 from tokenizers.models import BPE
 from tokenizers.pre_tokenizers import ByteLevel
@@ -21,12 +22,16 @@ from transformers import (
     LayoutLMv3TokenizerFast,
 )
 
+from docvision.data.cord import CordSample
+from docvision.data.dataset import CordDataset
+from docvision.data.schema import ID2LABEL, LABELS
 from docvision.models.layoutlmv3_tagger import (
     LayoutLMv3Tagger,
     load_config,
     load_tagger,
     validate_boxes,
 )
+from docvision.training import train_tagger as cli
 from docvision.training.trainer import Trainer, resolve_precision
 
 
@@ -464,3 +469,123 @@ def test_auto_resume_restarts_before_first_last_checkpoint(training_case, monkey
     assert "No resumable last checkpoint" in caplog.text
     assert all(not (restarted.run_dir / name).exists() for name in leftovers)
     assert unrelated.read_text(encoding="utf-8") == "keep this file" and unrelated_directory.is_dir()
+
+
+def test_schema_defaults_and_label_override(make_tagger):
+    prototype = make_tagger(labels=LABELS)
+    config = {**prototype.config, "labels": None}
+    tagger = LayoutLMv3Tagger(config, model=prototype.model, processor=prototype.processor)
+    assert tagger.id2label == ID2LABEL and tagger.config["labels"] == LABELS
+    custom = make_tagger(labels=["O", "B-custom", "I-custom"])
+    assert custom.config["labels"] == ["O", "B-custom", "I-custom"]
+
+
+@pytest.fixture
+def cli_inputs(monkeypatch, make_tagger):
+    images, splits = Mock(side_effect=lambda index: Image.new("RGB", (16, 16), "white")), []
+
+    def from_split(split, root, load_images=True):
+        splits.append(split)
+        samples = [CordSample(f"tiny-{split}-{i}", split, i, 16, 16, ["tea"],
+                              [[0, 0, 10, 10]], ["B-ITEM_NAME"], [i]) for i in range(4)]
+        return CordDataset(samples, images if load_images else None)
+
+    def model(config, device):
+        result = make_tagger(labels=config["labels"], use_image=config["ablation"]["use_image"])
+        result.config.update(config)
+        return result
+
+    def trainer(*args, **kwargs):
+        assert images.call_count == 0
+        result = Trainer(*args, **kwargs)
+        assert images.call_count == 0  # Metadata checks must not decode images.
+        return result
+
+    monkeypatch.setattr(cli.CordDataset, "from_split", from_split)
+    monkeypatch.setattr(cli, "LayoutLMv3Tagger", Mock(side_effect=model))
+    monkeypatch.setattr(cli, "Trainer", trainer)
+    return images, splits
+
+
+@pytest.mark.parametrize("overfit", [None, 2])
+@pytest.mark.parametrize("no_images", [False, True])
+def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_images):
+    images, splits = cli_inputs
+    args = ["--config", "configs/layoutlmv3.yaml", "--device", "cpu", "--seed", "42", "--output_dir", str(tmp_path),
+            "--max_steps", "1", "--override", "max_length=8", "image_size=16", "training.batch_size=1",
+            "training.grad_accum_steps=1", "training.eval_every_steps=1", "training.save_every_steps=1"]
+    if overfit:
+        args += ["--overfit_n", str(overfit)]
+    if no_images:
+        args += ["--no_images"]
+    trainer = cli.main(args)
+    suffix = f"_overfit{overfit}" if overfit else ""
+    assert trainer.run_dir == tmp_path / f"layoutlmv3_seed42{suffix}"
+    assert splits == (["train"] if overfit else ["train", "validation"])
+    assert (trainer.train_records is trainer.val_records) == bool(overfit)
+    assert trainer.state["global_step"] == 1 and (images.call_count == 0) == no_images
+    profile_path = trainer.run_dir / "profile.json"
+    profile_bytes = profile_path.read_bytes()
+    profile = json.loads(profile_bytes)
+    assert profile["gpu_name"] is None and profile["peak_gpu_memory_bytes"] is None
+    assert profile["torch_version"] == str(torch.__version__) and profile["cuda_version"] == torch.version.cuda
+    assert profile["parameter_count"] == sum(p.numel() for p in trainer.tagger.parameters())
+    assert profile["optimizer_steps"] == profile["samples_seen"] == 1
+    assert profile["mean_seconds_per_optimizer_step"] > 0 and profile["samples_per_second"] > 0
+    assert profile["epoch_seconds"][0]["complete"] is False
+    assert load_config(trainer.run_dir / "config.yaml")["labels"] == LABELS
+    images.reset_mock()
+    resumed = cli.main(args + ["--resume", "auto"])
+    assert resumed.state["global_step"] == 1 and profile_path.read_bytes() == profile_bytes
+    assert cli.LayoutLMv3Tagger.call_count == 1  # Resume uses local assets, not the pretrained source.
+
+
+def test_jsonl_lazy_images_and_test_split_guards(cli_inputs, tmp_path, monkeypatch):
+    path, image_path = tmp_path / "train.jsonl", tmp_path / "receipt.png"
+    Image.new("RGB", (16, 16), "white").save(image_path)
+    record = {"words": ["tea"], "boxes": [[0, 0, 10, 10]], "labels": ["B-ITEM_NAME"], "image_path": image_path.name}
+    path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    opened = Mock(wraps=Image.open)
+    monkeypatch.setattr(Image, "open", opened)
+    records = cli.jsonl_records(path, "train")
+    assert opened.call_count == 0 and records.metadata[0]["group_ids"] == [-1]
+    assert records[0]["image"].mode == "RGB" and opened.call_count == 1
+    assert cli.jsonl_records(path, "train", use_images=False)[0]["image"] is None
+    for action in (lambda: cli.cord_records("test", tmp_path), lambda: cli.jsonl_records(path, "test")):
+        with pytest.raises(ValueError, match="test split"):
+            action()
+    assert cli_inputs[1] == []
+    path.write_text(json.dumps({**record, "split": "test"}) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="test split"):
+        cli.jsonl_records(path, "train")
+
+
+def test_cli_jsonl_custom_labels(cli_inputs, tmp_path):
+    path = tmp_path / "custom.jsonl"
+    path.write_text(json.dumps({"words": ["tea"], "boxes": [[0, 0, 10, 10]], "labels": ["B-custom"]}) + "\n", encoding="utf-8")
+    trainer = cli.main(["--config", "configs/layoutlmv3.yaml", "--device", "cpu", "--no_images",
+                        "--train_jsonl", str(path), "--val_jsonl", str(path), "--max_steps", "1",
+                        "--output_dir", str(tmp_path), "--override", "labels=[O,B-custom,I-custom]",
+                        "dataset=docbank", "max_length=8", "image_size=16", "training.batch_size=1", "training.grad_accum_steps=1"])
+    assert trainer.config["labels"] == ["O", "B-custom", "I-custom"] and cli_inputs[1] == []
+
+
+@pytest.mark.parametrize("override", ["num_workers=1", "dataset=docbank"])
+def test_cli_rejects_unsupported_setup_before_loading(cli_inputs, override):
+    with pytest.raises(ValueError):
+        cli.main(["--config", "configs/layoutlmv3.yaml", "--override", override])
+    assert cli_inputs[1] == []
+
+
+def test_profile_gpu_metadata_with_mocked_cuda(training_case, monkeypatch):
+    trainer = training_case()
+    trainer.device = torch.device("cuda")  # Profiling only; all tensors stay on CPU.
+    reset = Mock()
+    monkeypatch.setattr(torch.cuda, "reset_peak_memory_stats", reset)
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda device: "mock GPU")
+    monkeypatch.setattr(torch.cuda, "max_memory_allocated", lambda device: 4096)
+    trainer._begin_profile()
+    trainer._write_profile()
+    reset.assert_called_once_with(trainer.device)
+    profile = json.loads((trainer.run_dir / "profile.json").read_text())
+    assert profile["gpu_name"] == "mock GPU" and profile["peak_gpu_memory_bytes"] == 4096
