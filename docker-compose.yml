@@ -1,0 +1,49 @@
+# Run the whole demo with one command:  docker compose up --build
+# API: http://localhost:8000/docs     UI: http://localhost:8501
+# DRAFT by user#1. Names marked ASSUMPTION must be agreed with user#5.
+services:
+  api:
+    build: .
+    image: docvision:cpu
+    ports:
+      - "8000:8000"
+    environment:
+      # ASSUMPTION: variable names read by serve/api.py / pipeline/infer.py.
+      DOCVISION_CHECKPOINT: /app/checkpoints/layoutlmv3
+      DOCVISION_FEEDBACK_DIR: /app/data/feedback
+    volumes:
+      - ./checkpoints:/app/checkpoints:ro # trained weights are not in Git
+      - ./data/feedback:/app/data/feedback # saved corrections (JSONL)
+      - hf-cache:/home/app/.cache/huggingface # processor/tokenizer cache, works offline after first run
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  ui:
+    image: docvision:cpu
+    command: [
+        "streamlit",
+        "run",
+        "src/docvision/serve/ui.py",
+        "--server.port=8501",
+        "--server.address=0.0.0.0",
+      ] # ASSUMPTION: entry point
+    ports:
+      - "8501:8501"
+    environment:
+      DOCVISION_API_URL: http://api:8000 # ASSUMPTION: variable read by serve/ui.py
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  hf-cache:

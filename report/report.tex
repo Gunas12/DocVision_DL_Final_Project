@@ -1,17 +1,28 @@
-% Owner: user#1 (assembly only). Start from the course template:
-% IEEE-conference-template-062824/IEEE_report_template.tex
-% Authors: Surname, Given name - alphabetical by surname.
-% Each member writes only their own sections:
-% \input{sections/abstract}            user#1  (ends with the GitHub link, tag v1.0-final)
-% \input{sections/introduction}        user#5
-% \input{sections/related_work}        user#3
-% \input{sections/experimental_setup}  user#1
-% \input{sections/method_model}        user#2
-% \input{sections/method_structure}    user#3
-% \input{sections/method_system}       user#5
-% \input{sections/evaluation_setup}    user#4
-% \input{sections/results}             user#4
-% \input{sections/discussion}          user#2
-% \input{sections/deployment_note}     user#5
-% \input{sections/conclusion}          user#1
-% \input{sections/tools_ack}           user#1  (collects everyone's AI-assistance disclosure)
+\documentclass[conference]{IEEEtran}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage{url}
+\begin{document}
+\title{DocVision: Structure-Aware Document Intelligence}
+\author{\IEEEauthorblockN{Askerov, Agil \and Mammadli, Esmira \and Mammadova, Gunash \and Muradov, Ali \and Murselov, Punhan}
+\IEEEauthorblockA{AI Academy, National Artificial Intelligence Center}}
+\maketitle
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+\input{sections/introduction}
+\input{sections/related_work}
+\input{sections/experimental_setup}
+\input{sections/method_model}
+\input{sections/method_structure}
+\input{sections/method_system}
+\input{sections/evaluation_setup}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/deployment_note}
+\input{sections/conclusion}
+\input{sections/tools_ack}
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

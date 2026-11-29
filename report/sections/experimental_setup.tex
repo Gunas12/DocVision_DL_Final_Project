@@ -1,2 +1,93 @@
 % Owner: user#1 - Datasets, splits, licences
-% Write only your own section. Keep claims backed by a table or figure.
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Datasets}
+We use two public datasets (Table~\ref{tab:datasets}). CORD~\cite{park2019cord} is the main dataset: 1,000
+Indonesian receipts annotated with word text, bounding box, field category and line-item group. We use
+version 2 from the Hugging Face hub (\texttt{naver-clova-ix/cord-v2}), released under CC BY 4.0, with its official
+800/100/100 split. DocBank~\cite{li2020docbank} (Apache-2.0) is the second dataset: token-level layout labels
+for 500,000 arXiv pages. We use a 12,000-page subset. DocBank has no line items or amounts, so it tests the
+layout-aware tagger on a second domain and at larger scale; the relation head and the validation rules are
+evaluated on CORD only. Pretrained weights keep their own licences; in particular the LayoutLMv3 weights are
+released for non-commercial use, which we note for the product setting.
+
+\begin{table}[t]
+\centering
+\caption{Datasets and splits used in this work.}
+\label{tab:datasets}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & CORD v2 & DocBank subset \\
+\midrule
+Domain & receipts & arXiv pages \\
+Licence & CC BY 4.0 & Apache-2.0 \\
+Train & 800 receipts & 10,000 pages \\
+Validation & 100 receipts & 1,000 pages \\
+Test & 100 receipts & 1,000 pages \\
+Labels & 9 fields (BIO) & 13 classes \\
+Split & official & own, by document \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Splits and leakage control}
+The CORD split is fixed in a committed manifest that lists every sample id and a content hash; a unit test
+checks that the three splits do not overlap and that no receipt occurs twice across splits. The DocBank archive
+ships no split list, so the subset is our own: we shuffle whole documents (all pages of one arXiv paper) with
+seed 13 and assign each document to a single split. The subset holds 10,000, 1,000 and 1,000 pages from
+3,150, 320 and 321 documents. Keeping a paper in one split prevents neighbouring pages of the same paper from
+leaking from training into evaluation. Hyperparameters, model selection and the review threshold are chosen on the
+validation split only. Test scores are produced once, from a frozen commit; test labels were read only for
+integrity checks and the descriptive counts in Table~\ref{tab:cordstats}.
+
+\subsection{Preprocessing}
+For CORD we order words by reading order (rows top to bottom, words left to right inside a row) and normalise boxes
+to the 0--1000 scale of LayoutLM~\cite{xu2020layoutlm}. Printed key words such as ``TOTAL'' are labelled
+\texttt{O}. Value words receive BIO tags over nine fields: item name, quantity, unit price, price, subtotal, tax,
+service charge, discount and total. Words of one line item share the CORD group id, which provides the supervision
+for the relation head. For DocBank we parse the annotation files (word, box, class) and keep one class per token
+without BIO tags; boxes are already on the 0--1000 scale. A DocBank page has on average 699 words in the training
+subset, more than the 512-token model input, so pages are split into windows.
+% TODO(user#1, confirm with user#2): window size and stride used for DocBank.
+
+\subsection{Class balance}
+Both datasets are imbalanced. In CORD (Table~\ref{tab:cordstats}) unit price, service charge and discount are
+rare, with 620, 98 and 63 training entities. In the DocBank training subset the class \emph{paragraph} makes up 79.7\%
+of the 6,987,109 words, while \emph{date} has only 580. We therefore report per-field and per-class F1 and
+macro averages, with mean and standard deviation over three seeds, instead of accuracy alone.
+
+\begin{table}[t]
+\centering
+\caption{CORD entities per field and split.}
+\label{tab:cordstats}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Field & Train & Val. & Test \\
+\midrule
+Item name & 2100 & 222 & 251 \\
+Quantity & 1902 & 210 & 220 \\
+Unit price & 620 & 50 & 67 \\
+Price & 2093 & 220 & 246 \\
+Subtotal & 538 & 67 & 66 \\
+Tax & 360 & 47 & 44 \\
+Service & 98 & 13 & 12 \\
+Discount & 63 & 6 & 6 \\
+Total & 780 & 98 & 95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{OCR-noisy evaluation}
+CORD ships ground-truth OCR, whereas the deployed system uses a real OCR engine that makes errors. To measure the
+effect we build noisy copies of the evaluation data and score models trained on clean data on them. Six perturbations
+are applied while the word-level labels are kept consistent: character confusions or deletions (for example
+0/O and 1/l), word splits, word merges within a line and field, dropped words, bounding-box jitter, and
+distractor words taken from the unlabelled text of training receipts. We define three levels, low, medium and high,
+with character error rates of 1\%, 3\% and 6\%, split and merge rates of 2\%, 5\% and 10\%, drop rates of
+1\%, 3\% and 6\%, box jitter with standard deviation of 2, 5 and 10 units, and distractors amounting to 20\%,
+50\% and 100\% of the word count. The levels were chosen a priori and were not tuned on test data. Generation is
+seeded and deterministic. Because character errors change the word text, value-level exact match on noisy data compares
+against the noisy strings; entity-level F1 is unaffected because labels are attached to words.
