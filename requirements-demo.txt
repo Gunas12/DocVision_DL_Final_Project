@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+streamlit
+easyocr
+pillow
+pydantic
+requests
+httpx
+python-multipart
