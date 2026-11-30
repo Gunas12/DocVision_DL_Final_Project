@@ -1,10 +1,14 @@
+import importlib
 import json
 from io import BytesIO
 
-from fastapi.testclient import TestClient
-from PIL import Image
+import pytest
 
-from docvision.serve import api
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+Image = pytest.importorskip("PIL.Image")
+TestClient = importlib.import_module("fastapi.testclient").TestClient
+api = importlib.import_module("docvision.serve.api")
 
 
 class DummyOCREngine:
