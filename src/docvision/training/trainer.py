@@ -128,12 +128,18 @@ class Trainer:
             _reject_test_split(record)
         encodings = [self.tagger.encode(r["words"], r["boxes"], r.get("image"), r["labels"], padding=False)
                      for r in records]
-        inputs = self.tagger.processor.tokenizer.pad(
-            [{k: v[0] for k, v in e.items() if k != "pixel_values"} for e in encodings],
+        inputs = self.tagger.tokenizer.pad(
+            [{k: v[0] for k, v in e.items() if k not in ("pixel_values", "labels")} for e in encodings],
             padding=True, return_tensors="pt",
         )
         padding = ~inputs["attention_mask"].bool()
-        inputs["labels"][padding], inputs["bbox"][padding] = -100, 0
+        inputs["labels"] = torch.full_like(inputs["input_ids"], -100)
+        for row, encoding in enumerate(encodings):
+            length = encoding["input_ids"].shape[1]
+            offset = inputs["input_ids"].shape[1] - length if self.tagger.tokenizer.padding_side == "left" else 0
+            inputs["labels"][row, offset:offset + length] = encoding["labels"][0]
+        if "bbox" in inputs:
+            inputs["bbox"][padding] = 0
         if self.tagger.use_image:
             inputs["pixel_values"] = torch.cat([e["pixel_values"] for e in encodings])
         return inputs.to(self.device)
@@ -259,7 +265,10 @@ class Trainer:
                ("training", "seed", "max_length", "ablation", "precision")) or restored.id2label != self.tagger.id2label:
             raise ValueError("Resume requires the original training schedule and label map")
         self.tagger.model.load_state_dict(restored.model.state_dict())
-        self.tagger.processor = restored.processor
+        if hasattr(restored, "processor"):
+            self.tagger.processor = restored.processor
+        else:
+            self.tagger.tokenizer = restored.tokenizer
         self.optimizer.load_state_dict(state.pop("optimizer"))
         self.scheduler.load_state_dict(state.pop("scheduler"))
         scaler = state.pop("scaler")
