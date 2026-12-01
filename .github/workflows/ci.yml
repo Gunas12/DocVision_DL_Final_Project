@@ -12,5 +12,5 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install ruff pytest
-      - run: ruff check src tests
+      - run: ruff check src tests scripts
       - run: pytest -q
