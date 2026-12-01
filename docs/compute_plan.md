@@ -58,18 +58,53 @@ Other measurements:
   validation and checkpoint writes; use `mean_seconds_per_optimizer_step` for
   pure training speed.
 
-## B2 XLM-R
+## B2 XLM-R-base text-only baseline on CORD (1 Dec 2026)
 
-Pending user-run measurements. Same CORD split v1, BIO labels, Trainer and M1
-hyperparameters above; `last/` saved every 100 steps. Images are never decoded.
-XLM-R changes the backbone and tokenizer too: this compares matched training
-protocols, while isolating layout/image signals requires M1 ablations.
+Same CORD split v1, BIO labels, Trainer and M1 hyperparameters above; the only
+setting that differs is `last/` saved every 100 steps instead of 25. Images and
+boxes are never used and images are never decoded: the text-only loader reads
+`ground_truth` with `meta.image_size` and gives the same ids, words, labels,
+group ids and boxes as the image-sized loader on all 900 train and validation
+documents. Code: `c6d9832`.
+
+XLM-R changes the backbone and tokenizer too, and its words still come in the
+parser's reading order, which is computed from the boxes. This compares matched
+training protocols; isolating the layout and image signals requires the M1
+ablations.
+
+```powershell
+$env:PYTHONPATH = "src"
+.venv\Scripts\python.exe -m docvision.training.train_tagger --config configs\text_baseline.yaml --seed 13 --device cuda --output_dir checkpoints --override precision=bf16 gradient_checkpointing=true training.batch_size=2 training.grad_accum_steps=4 training.eval_every_steps=100 training.save_every_steps=100
+```
 
 | Run id | Best val F1 (step / epoch) | Stopped at (step / epoch) | s / optimizer step | Mean epoch (s) | Fit wall time | Peak GPU memory |
 | --- | --- | --- | --- | --- | --- | --- |
-| `text_baseline_seed13` | | | | | | |
-| `text_baseline_seed42` | | | | | | |
-| `text_baseline_seed2024` | | | | | | |
+| `text_baseline_seed13` | 0.9676 (1400 / 14) | 1700 / 17 | 0.259 | 35.8 | 10.1 min | 5.17 GiB |
+| `text_baseline_seed42` | 0.9615 (1400 / 14) | 1700 / 17 | 0.258 | 37.9 | 10.7 min | 5.17 GiB |
+| `text_baseline_seed2024` | 0.9627 (1200 / 12) | 1500 / 15 | 0.263 | 35.5 | 8.9 min | 5.17 GiB |
+| **mean +- std** | **0.9639 +- 0.0033** | | | | | |
+
+Comparison with M1 on the same validation split:
+
+- Entity F1 is 0.79 points lower than M1 (0.9639 vs 0.9718), and every M1 seed
+  scores above every B2 seed (same seed: -0.31, -0.74 and -1.31 points). The
+  validation split has 933 entities, so the gap is about 7-8 entities; the test
+  day has to confirm it.
+- Per field (mean F1 of the 3 seeds, B2 vs M1): SERVICE 0.792 vs 0.830
+  (13 entities), SUBTOTAL 0.952 vs 0.978 (67), UNIT_PRICE 0.898 vs 0.922 (50),
+  ITEM_NAME 0.957 vs 0.973 (222). QTY (0.991 vs 0.989) and PRICE (0.973 vs
+  0.975) are the same. DISCOUNT 0.763 vs 0.727 rests on 6 entities.
+- Parameters: 277.5 M, 2.2 times M1, mostly XLM-R's 250k-token embedding
+  matrix. This explains the higher peak memory (5.17 vs 2.37 GiB).
+- Speed: 0.26 s per optimizer step, 2.4 times faster than M1, because there are
+  no image patches in the sequence and no image decoding. Inference reaches
+  37-44 documents/s (M1: 20-22).
+- Tokens: XLM-R needs fewer tokens than LayoutLMv3 (train: max 243 vs 296,
+  mean 52 vs 59). No word loses all its tokens and no document is truncated.
+- Overfit sanity check (`text_baseline_seed13_overfit16`): loss 2.84 -> 0.001,
+  entity F1 1.0 from step 136, 0.096 s per optimizer step, 6.2 min wall time.
+- Reloading each `best/` with `load_tagger` and predicting validation in fp32
+  reproduces the logged best F1 exactly.
 
 ## Budget for the remaining experiments (*estimate*)
 
@@ -78,7 +113,7 @@ Based on 14-20 min per M1 run on this GPU:
 | Experiment | Runs | Estimated GPU time |
 | --- | --- | --- |
 | M1 ablations: no layout, no image, frozen lower layers (3 seeds each) | 9 | 2-3 h |
-| B2 XLM-R text-only baseline (3 seeds) | 3 | about 1 h |
+| B2 XLM-R text-only baseline (3 seeds) | 3 | done: 29.7 min measured |
 | M2 LiLT (3 seeds) | 3 | about 1 h |
 | DocBank (max_steps budget) | 1-3 | 1-3 h |
 
