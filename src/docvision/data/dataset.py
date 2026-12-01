@@ -15,11 +15,13 @@ Label ids come from ``schema.LABEL2ID``. Subword alignment (label on the first s
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
+from itertools import islice
 from pathlib import Path
 from typing import Any
 
 from docvision.data.cord import DEFAULT_ROOT, CordSample, load_cord_split
+from docvision.data.docbank import DocBankSample, load_docbank_split
 from docvision.data.schema import LABEL2ID
 
 
@@ -88,3 +90,109 @@ def make_layoutlmv3_collate(processor: Any, max_length: int = 512) -> Callable[[
         )
 
     return collate
+
+
+def window_ranges(
+    token_counts: Sequence[int], max_tokens: int = 510, overlap_tokens: int = 0
+) -> list[tuple[int, int]]:
+    """Split a page into consecutive word windows of at most ``max_tokens`` subword tokens.
+
+    ``token_counts[i]`` is the number of subword tokens of word ``i``. 510 leaves room for the two
+    special tokens of a 512-token input. Returns ``(start, end)`` word ranges (end exclusive). With
+    ``overlap_tokens > 0`` a window repeats up to that many tokens of the previous one. A single word
+    longer than ``max_tokens`` gets its own window (the model truncates it). Evaluation uses no overlap,
+    so every word is predicted exactly once.
+    """
+    if max_tokens < 1 or not 0 <= overlap_tokens < max_tokens:
+        raise ValueError("need max_tokens >= 1 and 0 <= overlap_tokens < max_tokens")
+    n = len(token_counts)
+    ranges: list[tuple[int, int]] = []
+    start = 0
+    while start < n:
+        end, total = start, 0
+        while end < n and (end == start or total + token_counts[end] <= max_tokens):
+            total += token_counts[end]
+            end += 1
+        ranges.append((start, end))
+        if end >= n:
+            break
+        nxt, kept = end, 0
+        while nxt > start + 1 and kept + token_counts[nxt - 1] <= overlap_tokens:
+            nxt -= 1
+            kept += token_counts[nxt]
+        start = nxt
+    return ranges
+
+
+def count_word_tokens(words: Sequence[str], tokenizer: Any) -> list[int]:
+    """Number of subword tokens per word, using a fast LayoutLMv3 tokenizer (no special tokens)."""
+    if not words:
+        return []
+    encoding = tokenizer(
+        list(words), boxes=[[0, 0, 0, 0]] * len(words), add_special_tokens=False
+    )
+    counts = [0] * len(words)
+    for word_id in encoding.word_ids():
+        if word_id is not None:
+            counts[word_id] += 1
+    return counts
+
+
+class DocBankDataset:
+    """DocBank pages cut into windows that fit the 512-token model input (no images).
+
+    Each item is a dict ``{"id", "page_id", "split", "words", "boxes", "labels", "image", "word_range"}``
+    with string labels (13 DocBank classes, see ``docbank.DOCBANK_LABELS``) and ``image`` None. This is the
+    record format the trainer expects. ``word_range`` is the ``(start, end)`` word span of the page, so
+    window predictions can be put back on the page. All windows are built in memory (about 1.5 GB for the
+    10,000-page training subset); use ``limit`` for smoke tests.
+    """
+
+    def __init__(
+        self,
+        samples: Iterable[DocBankSample],
+        token_counter: Callable[[Sequence[str]], list[int]],
+        max_tokens: int = 510,
+        overlap_tokens: int = 0,
+        limit: int | None = None,
+    ) -> None:
+        self.windows: list[dict[str, Any]] = []
+        for sample in islice(samples, limit):
+            counts = token_counter(sample.words)
+            for k, (start, end) in enumerate(window_ranges(counts, max_tokens, overlap_tokens)):
+                self.windows.append(
+                    {
+                        "id": f"{sample.sample_id}-w{k}",
+                        "page_id": sample.sample_id,
+                        "split": sample.split,
+                        "words": sample.words[start:end],
+                        "boxes": sample.boxes[start:end],
+                        "labels": sample.labels[start:end],
+                        "image": None,
+                        "word_range": (start, end),
+                    }
+                )
+
+    @classmethod
+    def from_split(
+        cls,
+        split: str,
+        tokenizer: Any,
+        max_tokens: int = 510,
+        overlap_tokens: int = 0,
+        limit: int | None = None,
+    ) -> DocBankDataset:
+        """Load a split of the frozen subset; ``tokenizer`` is the LayoutLMv3 fast tokenizer."""
+        return cls(
+            load_docbank_split(split),
+            lambda words: count_word_tokens(words, tokenizer),
+            max_tokens,
+            overlap_tokens,
+            limit,
+        )
+
+    def __len__(self) -> int:
+        return len(self.windows)
+
+    def __getitem__(self, i: int) -> dict[str, Any]:
+        return self.windows[i]

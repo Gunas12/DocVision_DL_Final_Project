@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/src \
     HF_HOME=/home/app/.cache/huggingface
 
-# ASSUMPTION: add system packages that the chosen OCR engine needs (e.g. libglib2.0-0 for OpenCV).
+# System packages for EasyOCR / OpenCV (headless).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
@@ -16,11 +16,12 @@ RUN apt-get update \
 RUN useradd --create-home --uid 1000 app
 WORKDIR /app
 
-# CPU-only PyTorch keeps the image small (no CUDA libraries).
-RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
+# CPU-only PyTorch keeps the image small (no CUDA libraries). torchvision is installed from the same
+# index so that EasyOCR does not pull a CUDA build of torch from PyPI.
+RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 
-# ASSUMPTION: user#5 provides a pinned requirements-demo.txt (transformers, fastapi, uvicorn,
-# streamlit, the OCR package, pillow, pyyaml, ...). It must not list torch again.
+# requirements-demo.txt is owned by user#5 (still unpinned). It must also list transformers and pyyaml,
+# which docvision.models.layoutlmv3_tagger needs to load a checkpoint, and must not list torch.
 COPY requirements-demo.txt .
 RUN pip install -r requirements-demo.txt
 
@@ -36,5 +37,5 @@ EXPOSE 8000 8501
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD python -c "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=3)" || exit 1
 
-# ASSUMPTION: the FastAPI app object is docvision.serve.api:app.
+# FastAPI app object: docvision.serve.api:app (user#5).
 CMD ["uvicorn", "docvision.serve.api:app", "--host", "0.0.0.0", "--port", "8000"]
