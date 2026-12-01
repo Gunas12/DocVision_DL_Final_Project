@@ -58,6 +58,19 @@ Other measurements:
   validation and checkpoint writes; use `mean_seconds_per_optimizer_step` for
   pure training speed.
 
+## B2 XLM-R
+
+Pending user-run measurements. Same CORD split v1, BIO labels, Trainer and M1
+hyperparameters above; `last/` saved every 100 steps. Images are never decoded.
+XLM-R changes the backbone and tokenizer too: this compares matched training
+protocols, while isolating layout/image signals requires M1 ablations.
+
+| Run id | Best val F1 (step / epoch) | Stopped at (step / epoch) | s / optimizer step | Mean epoch (s) | Fit wall time | Peak GPU memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| `text_baseline_seed13` | | | | | | |
+| `text_baseline_seed42` | | | | | | |
+| `text_baseline_seed2024` | | | | | | |
+
 ## Budget for the remaining experiments (*estimate*)
 
 Based on 14-20 min per M1 run on this GPU:
@@ -96,7 +109,6 @@ Validation values are the `val_f1` fields of `kind: eval` records in
 `metrics.jsonl`. Overfit runs evaluate the same selected training documents;
 they are sanity checks, not validation benchmarks.
 
-The shared CORD loader currently decodes images transiently to obtain dimensions
-during metadata parsing. The CLI retains no such images; later batching is lazy,
-and Trainer validates metadata without decoding images. Removing the initial
-decode pass requires a metadata-only loader interface from user#1.
+M1's shared CORD loader decodes images transiently to obtain dimensions; later
+batching is lazy. B2 selects only ground truth and reuses user#1's parser with
+`meta.image_size`, avoiding decoding altogether. Trainer checks cheap metadata.

@@ -526,16 +526,20 @@ def cli_inputs(monkeypatch, make_tagger):
         return result
 
     monkeypatch.setattr(cli.CordDataset, "from_split", from_split)
+    monkeypatch.setattr(cli, "_text_cord_dataset", lambda split, root: from_split(split, root, False))
     monkeypatch.setattr(cli, "LayoutLMv3Tagger", Mock(side_effect=model))
+    monkeypatch.setattr(cli, "TextBaselineTagger", Mock(side_effect=model))
     monkeypatch.setattr(cli, "Trainer", trainer)
     return images, splits
 
 
 @pytest.mark.parametrize("overfit", [None, 2])
 @pytest.mark.parametrize("no_images", [False, True])
-def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_images):
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_images, request):
     images, splits = cli_inputs
-    args = ["--config", "configs/layoutlmv3.yaml", "--device", "cpu", "--seed", "42", "--output_dir", str(tmp_path),
+    name = request.node.callspec.params["make_tagger"]
+    args = ["--config", f"configs/{name}.yaml", "--device", "cpu", "--seed", "42", "--output_dir", str(tmp_path),
             "--max_steps", "1", "--override", "max_length=8", "image_size=16", "training.batch_size=1",
             "training.grad_accum_steps=1", "training.eval_every_steps=1", "training.save_every_steps=1"]
     if overfit:
@@ -544,10 +548,11 @@ def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_
         args += ["--no_images"]
     trainer = cli.main(args)
     suffix = f"_overfit{overfit}" if overfit else ""
-    assert trainer.run_dir == tmp_path / f"layoutlmv3_seed42{suffix}"
+    assert trainer.run_dir == tmp_path / f"{name}_seed42{suffix}"
     assert splits == (["train"] if overfit else ["train", "validation"])
     assert (trainer.train_records is trainer.val_records) == bool(overfit)
-    assert trainer.state["global_step"] == 1 and (images.call_count == 0) == no_images
+    assert trainer.state["global_step"] == 1 and (images.call_count == 0) == (no_images or name == "text_baseline")
+    assert ("bbox" in trainer.collate([trainer.train_records[0]])) == (name == "layoutlmv3")
     profile_path = trainer.run_dir / "profile.json"
     profile_bytes = profile_path.read_bytes()
     profile = json.loads(profile_bytes)
@@ -561,7 +566,7 @@ def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_
     images.reset_mock()
     resumed = cli.main(args + ["--resume", "auto"])
     assert resumed.state["global_step"] == 1 and profile_path.read_bytes() == profile_bytes
-    assert cli.LayoutLMv3Tagger.call_count == 1  # Resume uses local assets, not the pretrained source.
+    assert getattr(cli, "TextBaselineTagger" if name == "text_baseline" else "LayoutLMv3Tagger").call_count == 1
 
 
 def test_jsonl_lazy_images_and_test_split_guards(cli_inputs, tmp_path, monkeypatch):
@@ -688,6 +693,22 @@ def test_failed_checkpoint_publication_restores_prior_state(training_case, monke
     assert state_path.read_bytes() == prior and not (trainer.run_dir / ".last.previous").exists()
     if winerror is not None:
         assert "--resume auto" in caught.value.__notes__[0]
+
+
+def test_text_cord_metadata_never_decodes_images(tmp_path, monkeypatch):
+    monkeypatch.setattr(Image, "open", Mock(side_effect=AssertionError("Image decoded")))
+    gt = {"meta": {"image_size": {"width": 16, "height": 16}}, "valid_line": [
+        {"category": "menu.nm", "group_id": 2, "words": [{"text": "tea", "row_id": 0,
+         "quad": {"x1": 0, "x2": 8, "x3": 8, "x4": 0, "y1": 0, "y2": 0, "y3": 8, "y4": 8}}]}]}
+    source = Mock()
+    source.select_columns.return_value = [{"ground_truth": json.dumps(gt)}]
+    dataset = cli._text_cord_dataset("train", tmp_path, source)
+    source.select_columns.assert_called_once_with(["ground_truth"])
+    assert dataset.samples == [CordSample("cord-train-0000", "train", 0, 16, 16,
+                                         ["tea"], [[0, 0, 500, 500]], ["B-ITEM_NAME"], [2])]
+    assert dataset[0]["image"] is None
+    with pytest.raises(ValueError, match="test split"):
+        cli._text_cord_dataset("test", tmp_path, source)
 
 
 @pytest.mark.parametrize("make_tagger", ["text_baseline"], indirect=True)
