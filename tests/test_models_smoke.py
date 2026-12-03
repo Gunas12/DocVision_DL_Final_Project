@@ -28,8 +28,10 @@ from transformers import (
     XLMRobertaForTokenClassification,
 )
 
+from docvision.data import dataset as dataset_module
 from docvision.data.cord import CordSample
-from docvision.data.dataset import CordDataset
+from docvision.data.dataset import CordDataset, DocBankDataset, count_word_tokens
+from docvision.data.docbank import DOCBANK_LABELS, DocBankSample
 from docvision.data.schema import ID2LABEL, LABELS
 from docvision.models.layoutlmv3_tagger import (
     LayoutLMv3Tagger,
@@ -611,11 +613,11 @@ def test_cli_jsonl_custom_labels(cli_inputs, tmp_path):
     trainer = cli.main(["--config", "configs/layoutlmv3.yaml", "--device", "cpu", "--no_images",
                         "--train_jsonl", str(path), "--val_jsonl", str(path), "--max_steps", "1",
                         "--output_dir", str(tmp_path), "--override", "labels=[O,B-custom,I-custom]",
-                        "dataset=docbank", "max_length=8", "image_size=16", "training.batch_size=1", "training.grad_accum_steps=1"])
+                        "dataset=custom", "max_length=8", "image_size=16", "training.batch_size=1", "training.grad_accum_steps=1"])
     assert trainer.config["labels"] == ["O", "B-custom", "I-custom"] and cli_inputs[1] == []
 
 
-@pytest.mark.parametrize("override", ["num_workers=1", "dataset=docbank"])
+@pytest.mark.parametrize("override", ["num_workers=1", "dataset=custom"])
 def test_cli_rejects_unsupported_setup_before_loading(cli_inputs, override):
     with pytest.raises(ValueError):
         cli.main(["--config", "configs/layoutlmv3.yaml", "--override", override])
@@ -808,3 +810,90 @@ def test_pretrained_lilt_forward():
     tagger = LiltTagger(load_config("configs/lilt.yaml"))
     with torch.inference_mode():
         assert tagger(**tagger.encode(["tea"], [[0, 0, 10, 10]])).logits.shape == (1, 512, len(LABELS))
+
+
+def test_docbank_word_metrics():
+    result = cli.docbank_metrics([["title", "title"], ["paragraph", "paragraph"]],
+                                 [["title", "paragraph"], ["paragraph", "paragraph"]])
+    assert result["val_f1_title"] == pytest.approx(2 / 3)
+    assert result["val_f1_paragraph"] == pytest.approx(4 / 5)
+    assert result["val_f1_abstract"] == 0
+    assert result["val_f1"] == result["val_macro_f1"] == pytest.approx((2 / 3 + 4 / 5) / len(DOCBANK_LABELS))
+    assert result["val_micro_f1"] == 0.75
+    assert cli.docbank_metrics([], [])["val_macro_f1"] == 0
+    for gold, predicted in (([["title"]], []), ([["title"]], [[]]), ([["unknown"]], [["title"]])):
+        with pytest.raises(ValueError):
+            cli.docbank_metrics(gold, predicted)
+
+
+@pytest.fixture
+def docbank_pages():
+    return [DocBankSample(f"page-{i}", "train", f"paper{i}_0", words, [[0, 0, 10, 10]] * len(words),
+                          ["title"] + ["paragraph"] * (len(words) - 1))
+            for i, words in enumerate((["tea"] * 9, ["teapot"] * 5, ["tea", "teapot"] * 4))]
+
+
+def test_docbank_windows_count_each_word_once(make_tagger, docbank_pages):
+    tagger = make_tagger(labels=list(DOCBANK_LABELS), use_image=False)
+    dataset = DocBankDataset(docbank_pages, lambda words: count_word_tokens(words, tagger.tokenizer),
+                             max_tokens=6, overlap_tokens=0)
+    coverage = {page.sample_id: [] for page in docbank_pages}
+    for record in dataset:
+        coverage[record["page_id"]].extend(range(*record["word_range"]))
+        assert tagger.encode(record["words"], record["boxes"], padding=False)["input_ids"].shape[1] <= 8
+    assert coverage == {page.sample_id: list(range(len(page.words))) for page in docbank_pages}
+    window_labels = [record["labels"] for record in dataset]
+    page_labels = [page.labels for page in docbank_pages]
+    assert cli.docbank_metrics(window_labels, window_labels) == cli.docbank_metrics(page_labels, page_labels)
+    long_word = "teapot" * 512
+    assert count_word_tokens([long_word], tagger.tokenizer)[0] > 510
+    long_page = DocBankSample("long", "train", "long_0", ["tea", long_word, "tea"],
+                              [[0, 0, 10, 10]] * 3, ["title"] * 3)
+    windows = DocBankDataset([long_page], lambda words: count_word_tokens(words, tagger.tokenizer), max_tokens=6)
+    assert [record["word_range"] for record in windows] == [(0, 1), (1, 2), (2, 3)]
+    result = tagger.predict_batch(windows)[1]
+    assert result["truncated"] and len(result["labels"]) == 1 and sum(result["probs"]) > 0
+    fallback = tagger.predict(["teapot"] * 9, [[0, 0, 10, 10]] * 9)
+    assert fallback["labels"][3:] == [DOCBANK_LABELS[0]] * 6 and fallback["probs"][3:] == [0.0] * 6
+
+
+@pytest.mark.parametrize("overfit", [False, True])
+def test_docbank_cli_cpu_step_and_resume(cli_inputs, docbank_pages, monkeypatch, tmp_path, capsys, overfit):
+    def source(split):
+        cli_inputs[1].append(split)
+        return [DocBankSample(p.sample_id, split, p.basename, p.words, p.boxes, p.labels) for p in docbank_pages]
+    monkeypatch.setattr(dataset_module, "load_docbank_split", source)
+    counter = Mock(wraps=count_word_tokens)
+    monkeypatch.setattr(dataset_module, "count_word_tokens", counter)
+    args = ["--config", "configs/docbank.yaml", "--limit", "2", "--device", "cpu", "--max_steps", "1",
+            "--output_dir", str(tmp_path), "--override", "max_length=8", "image_size=16",
+            "training.batch_size=1", "training.grad_accum_steps=1"]
+    if overfit:
+        args += ["--overfit_n", "2"]
+    trainer = cli.main(args)
+    assert trainer.state["global_step"] == 1 and trainer.metric_fn is cli.docbank_metrics
+    assert list(trainer.tagger.id2label.values()) == list(DOCBANK_LABELS) and not trainer.tagger.use_image
+    assert all(call.args[1] is trainer.tagger.tokenizer for call in counter.call_args_list)
+    assert cli_inputs[0].call_count == 0 and cli_inputs[1] == (["train"] if overfit else ["train", "validation"])
+    assert "loaded train: pages=2, windows=" in capsys.readouterr().out
+    rows = [json.loads(line) for line in (trainer.run_dir / "metrics.jsonl").read_text().splitlines()]
+    evaluation = next(row for row in rows if row["kind"] == "eval")
+    assert trainer.state["best_metric"] == evaluation["val_macro_f1"] == evaluation["val_f1"]
+    assert evaluation["eval_seconds"] > 0 and all(f"val_f1_{label}" in evaluation for label in DOCBANK_LABELS)
+    with pytest.raises(ValueError, match="word-level metric_fn"):
+        Trainer(trainer.tagger, trainer.train_records, trainer.val_records, trainer.config)
+    assert cli.main(args + ["--resume", "auto"]).state["global_step"] == 1
+
+
+def test_docbank_split_and_model_guards(cli_inputs, monkeypatch):
+    native = Mock(side_effect=AssertionError("Dataset must not load"))
+    monkeypatch.setattr(cli.DocBankDataset, "from_split", native)
+    with pytest.raises(ValueError, match="test split"):
+        cli.docbank_records("test", object())
+    for override in ("model.name=text_baseline", "model.name=lilt", "data.split=test"):
+        with pytest.raises(ValueError):
+            cli.main(["--config", "configs/docbank.yaml", "--override", override])
+    with pytest.raises(ValueError, match="positive"):
+        cli.main(["--config", "configs/docbank.yaml", "--limit", "0"])
+    native.assert_not_called()
+    cli.LayoutLMv3Tagger.assert_not_called()
