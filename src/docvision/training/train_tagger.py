@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import logging
 import random
 from collections.abc import Sequence
 from pathlib import Path
@@ -19,6 +20,7 @@ from docvision.models.layoutlmv3_tagger import (
     load_config,
     load_tagger,
 )
+from docvision.models.lilt_tagger import LiltTagger
 from docvision.models.text_baseline import TextBaselineTagger
 from docvision.training.trainer import Trainer
 
@@ -116,7 +118,7 @@ def main(argv=None):
     config["seed"] = config.get("seed", 13) if args.seed is None else args.seed
     if config.get("num_workers", 0) != 0:
         raise ValueError("num_workers must remain 0; Windows worker spawning has not been validated")
-    models = {"layoutlmv3": LayoutLMv3Tagger, "text_baseline": TextBaselineTagger}
+    models = {"layoutlmv3": LayoutLMv3Tagger, "text_baseline": TextBaselineTagger, "lilt": LiltTagger}
     name = config["model"]["name"]
     if name not in models:
         raise ValueError(f"Unsupported tagger family: {name}")
@@ -127,6 +129,10 @@ def main(argv=None):
     config.setdefault("ablation", {})["use_image"] = config.get("ablation", {}).get("use_image", True) and not args.no_images
     if name == "text_baseline":
         config["ablation"].update(use_image=False, use_layout=False)
+    if getattr(models[name], "use_image", None) is False:
+        if config["ablation"]["use_image"]:
+            logging.getLogger(__name__).warning("Selected tagger ignores use_image=true; images are unsupported")
+        config["ablation"]["use_image"] = False
     use_images = config["ablation"]["use_image"]
     suffix = f"_overfit{args.overfit_n}" if args.overfit_n is not None else ""
     directory = (args.output_dir or Path(config.get("output_dir", "checkpoints"))) / f"{args.config.stem}_seed{config['seed']}{suffix}"
@@ -137,7 +143,7 @@ def main(argv=None):
     if bool(args.train_jsonl) != bool(args.val_jsonl) and not (args.train_jsonl and args.overfit_n):
         raise ValueError("Provide both --train_jsonl and --val_jsonl, or use training JSONL with --overfit_n")
     print("loading training records...", flush=True)
-    train = jsonl_records(args.train_jsonl, "train", use_images) if args.train_jsonl else cord_records("train", args.data_root, use_images, text_only=name == "text_baseline")
+    train = jsonl_records(args.train_jsonl, "train", use_images) if args.train_jsonl else cord_records("train", args.data_root, use_images, text_only=not use_images)
     if args.overfit_n is not None:
         if not 1 <= args.overfit_n <= len(train):
             raise ValueError("overfit_n must be between 1 and the number of training documents")
@@ -145,7 +151,7 @@ def main(argv=None):
         validation = train
     else:
         print("loading validation records...", flush=True)
-        validation = jsonl_records(args.val_jsonl, "validation", use_images) if args.val_jsonl else cord_records("validation", args.data_root, use_images, text_only=name == "text_baseline")
+        validation = jsonl_records(args.val_jsonl, "validation", use_images) if args.val_jsonl else cord_records("validation", args.data_root, use_images, text_only=not use_images)
     random.seed(config["seed"])
     np.random.seed(config["seed"])
     torch.manual_seed(config["seed"])

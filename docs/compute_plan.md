@@ -106,6 +106,25 @@ Comparison with M1 on the same validation split:
 - Reloading each `best/` with `load_tagger` and predicting validation in fp32
   reproduces the logged best F1 exactly.
 
+## M2 LiLT
+
+Pending user-run measurements. Same CORD split v1, BIO labels, Trainer and M1/B2
+training settings, with `last/` saved every 100 steps. Uses text and boxes without
+decoding images. The checkpoint uses LayoutLMv3TokenizerFast with word boxes.
+Different pretrained backbones make this a model-family comparison; isolating
+individual signals requires M1 ablations.
+
+Checkpoint: `SCUT-DLVCLab/lilt-roberta-en-base`. Licence: MIT. Weights:
+`model.safetensors`, 523,070,632 bytes (0.523 GB; 498.8 MiB), plus tokenizer/config
+files. Metadata supplied by the user from the Hugging Face model card and files
+on 3 Dec 2026; no network requests or checkpoint downloads were made here.
+
+| Run id | Best val F1 (step / epoch) | Stopped at (step / epoch) | s / optimizer step | Mean epoch (s) | Fit wall time | Peak GPU memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| `lilt_seed13` | | | | | | |
+| `lilt_seed42` | | | | | | |
+| `lilt_seed2024` | | | | | | |
+
 ## Budget for the remaining experiments (*estimate*)
 
 Based on 14-20 min per M1 run on this GPU:

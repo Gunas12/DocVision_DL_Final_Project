@@ -542,19 +542,22 @@ def cli_inputs(monkeypatch, make_tagger):
     monkeypatch.setattr(cli, "_text_cord_dataset", lambda split, root: from_split(split, root, False))
     monkeypatch.setattr(cli, "LayoutLMv3Tagger", Mock(side_effect=model))
     monkeypatch.setattr(cli, "TextBaselineTagger", Mock(side_effect=model))
+    monkeypatch.setattr(cli, "LiltTagger", Mock(side_effect=model, use_image=False))
     monkeypatch.setattr(cli, "Trainer", trainer)
     return images, splits
 
 
 @pytest.mark.parametrize("overfit", [None, 2])
 @pytest.mark.parametrize("no_images", [False, True])
-@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline", "lilt"], indirect=True)
 def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_images, request):
     images, splits = cli_inputs
     name = request.node.callspec.params["make_tagger"]
     args = ["--config", f"configs/{name}.yaml", "--device", "cpu", "--seed", "42", "--output_dir", str(tmp_path),
             "--max_steps", "1", "--override", "max_length=8", "image_size=16", "training.batch_size=1",
             "training.grad_accum_steps=1", "training.eval_every_steps=1", "training.save_every_steps=1"]
+    if name == "lilt":
+        args += ["ablation.use_image=true"]  # Capability must override an unsupported request.
     if overfit:
         args += ["--overfit_n", str(overfit)]
     if no_images:
@@ -564,8 +567,8 @@ def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_
     assert trainer.run_dir == tmp_path / f"{name}_seed42{suffix}"
     assert splits == (["train"] if overfit else ["train", "validation"])
     assert (trainer.train_records is trainer.val_records) == bool(overfit)
-    assert trainer.state["global_step"] == 1 and (images.call_count == 0) == (no_images or name == "text_baseline")
-    assert ("bbox" in trainer.collate([trainer.train_records[0]])) == (name == "layoutlmv3")
+    assert trainer.state["global_step"] == 1 and (images.call_count == 0) == (no_images or name != "layoutlmv3")
+    assert ("bbox" in trainer.collate([trainer.train_records[0]])) == (name != "text_baseline")
     profile_path = trainer.run_dir / "profile.json"
     profile_bytes = profile_path.read_bytes()
     profile = json.loads(profile_bytes)
@@ -579,7 +582,7 @@ def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_
     images.reset_mock()
     resumed = cli.main(args + ["--resume", "auto"])
     assert resumed.state["global_step"] == 1 and profile_path.read_bytes() == profile_bytes
-    assert getattr(cli, "TextBaselineTagger" if name == "text_baseline" else "LayoutLMv3Tagger").call_count == 1
+    assert getattr(cli, {"text_baseline": "TextBaselineTagger", "layoutlmv3": "LayoutLMv3Tagger", "lilt": "LiltTagger"}[name]).call_count == 1
 
 
 def test_jsonl_lazy_images_and_test_split_guards(cli_inputs, tmp_path, monkeypatch):
