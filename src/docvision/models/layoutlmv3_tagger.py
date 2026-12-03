@@ -269,6 +269,9 @@ def load_tagger(checkpoint_dir, device="cpu"):
     if name == "text_baseline":
         from docvision.models.text_baseline import TextBaselineTagger
         tagger_type = TextBaselineTagger
+    elif name == "lilt":
+        from docvision.models.lilt_tagger import LiltTagger
+        tagger_type = LiltTagger
     elif name == "layoutlmv3":
         tagger_type = LayoutLMv3Tagger
     else:

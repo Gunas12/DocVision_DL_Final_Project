@@ -21,6 +21,8 @@ from transformers import (
     LayoutLMv3ImageProcessor,
     LayoutLMv3Processor,
     LayoutLMv3TokenizerFast,
+    LiltConfig,
+    LiltForTokenClassification,
     PreTrainedTokenizerFast,
     XLMRobertaConfig,
     XLMRobertaForTokenClassification,
@@ -35,6 +37,7 @@ from docvision.models.layoutlmv3_tagger import (
     load_tagger,
     validate_boxes,
 )
+from docvision.models.lilt_tagger import LiltTagger
 from docvision.models.text_baseline import TextBaselineTagger
 from docvision.training import train_tagger as cli
 from docvision.training import trainer as trainer_module
@@ -56,6 +59,13 @@ def make_tagger(request):
                                        LayoutLMv3TokenizerFast(tokenizer_object=backend))
         config = {"model": {"name": "layoutlmv3", "pretrained": "offline"}, "max_length": 8,
                   "image_size": 16, "ablation": ablation, "gradient_checkpointing": gradient_checkpointing}
+        if getattr(request, "param", "layoutlmv3") == "lilt":
+            config["model"]["name"] = "lilt"
+            model = LiltForTokenClassification(LiltConfig(
+                vocab_size=len(vocab), hidden_size=24, num_hidden_layers=2, num_attention_heads=2,
+                intermediate_size=32, max_position_embeddings=16, pad_token_id=1, num_labels=len(labels),
+            ))
+            return LiltTagger(config, labels, model=model, tokenizer=processor.tokenizer)
         if getattr(request, "param", "layoutlmv3") == "text_baseline":
             config["model"]["name"] = "text_baseline"
             tokenizer = PreTrainedTokenizerFast(tokenizer_object=processor.tokenizer.backend_tokenizer,
@@ -76,6 +86,7 @@ def make_tagger(request):
 
 
 @pytest.mark.parametrize("modern", [False, True])
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "lilt"], indirect=True)
 def test_checkpointing_api_selection(make_tagger, monkeypatch, modern):
     tagger = make_tagger(gradient_checkpointing=False)
     calls = []
@@ -87,7 +98,8 @@ def test_checkpointing_api_selection(make_tagger, monkeypatch, modern):
         monkeypatch.setattr(tagger.model, "gradient_checkpointing_enable", lambda **kwargs: calls.append(kwargs))
         argument = "gradient_checkpointing_kwargs"
     config = {**tagger.config, "gradient_checkpointing": True}
-    LayoutLMv3Tagger(config, model=tagger.model, processor=tagger.processor)
+    assets = {"processor": tagger.processor} if hasattr(tagger, "processor") else {"tokenizer": tagger.tokenizer}
+    type(tagger)(config, model=tagger.model, **assets)
     assert calls == [{argument: {"use_reentrant": False}}]
 
 
@@ -125,7 +137,7 @@ def test_forward_alignment_and_ablations(make_tagger, ablation):
 
 
 @pytest.mark.parametrize("training", [False, True])
-@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline", "lilt"], indirect=True)
 @pytest.mark.parametrize("api", ["predict", "predict_batch"])
 @pytest.mark.parametrize("fail", [False, True])
 def test_prediction_restores_modes(make_tagger, training, api, fail):
@@ -158,7 +170,7 @@ def test_prediction_restores_modes(make_tagger, training, api, fail):
 
 
 @pytest.mark.parametrize("labels, fallback", [(["B-item", "O", "I-item"], "O"), (["B-item", "I-item"], "B-item")])
-@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline", "lilt"], indirect=True)
 @pytest.mark.parametrize("use_image", [False, True])
 def test_truncated_words_use_outside_label(make_tagger, labels, fallback, use_image):
     tagger = make_tagger(labels=labels, use_image=use_image)
@@ -170,7 +182,7 @@ def test_truncated_words_use_outside_label(make_tagger, labels, fallback, use_im
 
 
 @pytest.mark.parametrize("use_image", [False, True])
-@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline", "lilt"], indirect=True)
 def test_inference_pads_to_batch_longest(make_tagger, use_image):
     tagger = make_tagger(use_image=use_image).eval()
     docs = [{"words": words, "boxes": [[0, 0, 10, 10]] * len(words)}
@@ -197,7 +209,7 @@ def test_inference_pads_to_batch_longest(make_tagger, use_image):
 
 
 @pytest.mark.parametrize("use_image", [False, True])
-@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline", "lilt"], indirect=True)
 def test_predict_batch_hidden_truncation_and_reload(make_tagger, tmp_path, use_image):
     tagger = make_tagger(use_image=use_image).eval()
     docs = [{"words": words, "boxes": [[0, 0, 10, 10]] * len(words)}
@@ -206,7 +218,7 @@ def test_predict_batch_hidden_truncation_and_reload(make_tagger, tmp_path, use_i
     for doc, result in zip(docs, results):
         assert len(result["labels"]) == len(result["probs"]) == len(doc["words"])
         assert result["label_probs"].shape == (len(doc["words"]), 3)
-        assert result["hidden"].shape == (len(doc["words"]), 32)
+        assert result["hidden"].shape == (len(doc["words"]), tagger.model.config.hidden_size)
         assert result["label_probs"].dtype == result["hidden"].dtype == np.float32
     assert [r["truncated"] for r in results] == [False, True, False, True]
     assert np.all(results[1]["label_probs"][3:] == 0) and np.all(results[1]["hidden"][3:] == 0)
@@ -254,6 +266,7 @@ def test_config_and_box_clipping(tmp_path):
     config = load_config("configs/layoutlmv3.yaml", ["training.lr=3e-5", "ablation.use_image=false"])
     assert config["training"]["lr"] == 3e-5 and config["training"]["batch_size"] == 2
     assert load_config("configs/text_baseline.yaml")["training"] == load_config("configs/layoutlmv3.yaml")["training"]
+    assert load_config("configs/lilt.yaml")["training"] == load_config("configs/layoutlmv3.yaml")["training"]
     assert not config["ablation"]["use_image"] and config["ablation"]["use_layout"]
     with pytest.raises(ValueError, match="test split"):
         load_config("configs/layoutlmv3.yaml", ["data.split=test"])
@@ -281,12 +294,12 @@ def training_case(make_tagger, tmp_path):
                 "labels": ["B-item"] + ["I-item"] * (len(words) - 1)}
                for words in (["tea"], ["teapot", "tea"], ["tea", "teapot"], ["teapot"])]
 
-    def make(name="run", *, use_image=False, tracker=None, metric_fn=None, seed=13, overwrite=False, **options):
+    def make(name="run", *, use_image=False, use_layout=True, tracker=None, metric_fn=None, seed=13, overwrite=False, **options):
         training = {"batch_size": 1, "grad_accum_steps": 1, "lr": 0.01, "weight_decay": 0.01,
                     "warmup_ratio": 0.25, "max_epochs": 2, "max_steps": None,
                     "early_stopping_patience": 20, "eval_every_steps": 3, "save_every_steps": 1, **options}
         config = {"seed": seed, "precision": "bf16", "output_dir": str(tmp_path / name), "training": training}
-        return Trainer(make_tagger(use_image=use_image), records, records, config,
+        return Trainer(make_tagger(use_image=use_image, use_layout=use_layout), records, records, config,
                        tracker=tracker, metric_fn=metric_fn, overwrite=overwrite)
     return make
 
@@ -304,7 +317,7 @@ def test_precision_policy(monkeypatch, caplog, device, requested, capability, ex
 
 
 @pytest.mark.parametrize("use_image", [False, True])
-@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline", "lilt"], indirect=True)
 def test_training_collate_and_update(training_case, use_image, monkeypatch):
     trainer = training_case(use_image=use_image)
     inputs = trainer.collate(trainer.train_records[:2])
@@ -321,7 +334,7 @@ def test_training_collate_and_update(training_case, use_image, monkeypatch):
 
 
 @pytest.mark.parametrize("accumulation", [1, 2, 3])
-@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline", "lilt"], indirect=True)
 def test_resume_reproduces_losses_and_rng(training_case, accumulation):
     full = training_case("full", grad_accum_steps=accumulation)
     losses = full.fit()
@@ -342,7 +355,7 @@ def test_resume_reproduces_losses_and_rng(training_case, accumulation):
     assert {"optimizer", "scheduler", "scaler", "python_rng", "numpy_rng", "torch_rng", "cuda_rng"} <= state.keys()
 
 
-@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline", "lilt"], indirect=True)
 def test_early_stopping_tracking_and_init_from(training_case, tmp_path, monkeypatch):
     tracker = Mock()
     trainer = training_case(tracker=tracker, metric_fn=lambda gold, pred: 0.5,
@@ -529,19 +542,22 @@ def cli_inputs(monkeypatch, make_tagger):
     monkeypatch.setattr(cli, "_text_cord_dataset", lambda split, root: from_split(split, root, False))
     monkeypatch.setattr(cli, "LayoutLMv3Tagger", Mock(side_effect=model))
     monkeypatch.setattr(cli, "TextBaselineTagger", Mock(side_effect=model))
+    monkeypatch.setattr(cli, "LiltTagger", Mock(side_effect=model, use_image=False))
     monkeypatch.setattr(cli, "Trainer", trainer)
     return images, splits
 
 
 @pytest.mark.parametrize("overfit", [None, 2])
 @pytest.mark.parametrize("no_images", [False, True])
-@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline"], indirect=True)
+@pytest.mark.parametrize("make_tagger", ["layoutlmv3", "text_baseline", "lilt"], indirect=True)
 def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_images, request):
     images, splits = cli_inputs
     name = request.node.callspec.params["make_tagger"]
     args = ["--config", f"configs/{name}.yaml", "--device", "cpu", "--seed", "42", "--output_dir", str(tmp_path),
             "--max_steps", "1", "--override", "max_length=8", "image_size=16", "training.batch_size=1",
             "training.grad_accum_steps=1", "training.eval_every_steps=1", "training.save_every_steps=1"]
+    if name == "lilt":
+        args += ["ablation.use_image=true"]  # Capability must override an unsupported request.
     if overfit:
         args += ["--overfit_n", str(overfit)]
     if no_images:
@@ -551,8 +567,8 @@ def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_
     assert trainer.run_dir == tmp_path / f"{name}_seed42{suffix}"
     assert splits == (["train"] if overfit else ["train", "validation"])
     assert (trainer.train_records is trainer.val_records) == bool(overfit)
-    assert trainer.state["global_step"] == 1 and (images.call_count == 0) == (no_images or name == "text_baseline")
-    assert ("bbox" in trainer.collate([trainer.train_records[0]])) == (name == "layoutlmv3")
+    assert trainer.state["global_step"] == 1 and (images.call_count == 0) == (no_images or name != "layoutlmv3")
+    assert ("bbox" in trainer.collate([trainer.train_records[0]])) == (name != "text_baseline")
     profile_path = trainer.run_dir / "profile.json"
     profile_bytes = profile_path.read_bytes()
     profile = json.loads(profile_bytes)
@@ -566,7 +582,7 @@ def test_cli_cpu_step_lazy_images_and_profile(cli_inputs, tmp_path, overfit, no_
     images.reset_mock()
     resumed = cli.main(args + ["--resume", "auto"])
     assert resumed.state["global_step"] == 1 and profile_path.read_bytes() == profile_bytes
-    assert getattr(cli, "TextBaselineTagger" if name == "text_baseline" else "LayoutLMv3Tagger").call_count == 1
+    assert getattr(cli, {"text_baseline": "TextBaselineTagger", "layoutlmv3": "LayoutLMv3Tagger", "lilt": "LiltTagger"}[name]).call_count == 1
 
 
 def test_jsonl_lazy_images_and_test_split_guards(cli_inputs, tmp_path, monkeypatch):
@@ -729,3 +745,66 @@ def test_pretrained_xlmr_forward():
     tagger = TextBaselineTagger(load_config("configs/text_baseline.yaml"))
     with torch.inference_mode():
         assert tagger(**tagger.encode(["tea"], [])).logits.shape == (1, 512, len(LABELS))
+
+
+@pytest.mark.parametrize("make_tagger", ["lilt"], indirect=True)
+@pytest.mark.parametrize("padding_side", ["left", "right"])
+@pytest.mark.parametrize("use_layout", [False, True])
+def test_lilt_boxes_and_padding(training_case, padding_side, use_layout):
+    trainer = training_case(use_layout=use_layout)
+    tagger = trainer.tagger
+    tagger.tokenizer.padding_side = padding_side
+    doc = {"words": ["teapot", "tea"], "boxes": [[-1.4, 12.6, 1100, 40], [20, 30, 50, 60]],
+           "labels": ["B-item", "O"]}
+    encoded = tagger.encode(doc["words"], doc["boxes"], image=object(), word_labels=doc["labels"])
+    boxes = validate_boxes(doc["words"], doc["boxes"])
+    for token, word in enumerate(encoded.word_ids()):
+        assert encoded["bbox"][0, token].tolist() == (boxes[word] if use_layout and word is not None else [0] * 4)
+    assert "pixel_values" not in encoded and encoded["bbox"].dtype == torch.long
+    inputs = trainer.collate([doc, trainer.train_records[0]])
+    assert inputs["bbox"].shape == (2, 5, 4)
+    padding = ~inputs["attention_mask"].bool()
+    assert inputs["bbox"][padding].count_nonzero() == 0 and inputs["labels"][padding].eq(-100).all()
+    for row, record in enumerate([doc, trainer.train_records[0]]):
+        unpadded = tagger.encode(record["words"], record["boxes"], word_labels=record["labels"], padding=False)
+        torch.testing.assert_close(inputs["bbox"][row, ~padding[row]], unpadded["bbox"][0])
+        torch.testing.assert_close(inputs["labels"][row, ~padding[row]], unpadded["labels"][0])
+    tagger.eval()
+    if not use_layout:
+        with torch.inference_mode():
+            expected = tagger(**encoded).logits
+            encoded["bbox"].fill_(123)
+            torch.testing.assert_close(tagger(**encoded).logits, expected)
+
+
+@pytest.mark.parametrize("make_tagger", ["lilt"], indirect=True)
+@pytest.mark.parametrize("frozen", [0, 1, 2])
+def test_lilt_checkpoint_gradients_and_freezing(make_tagger, frozen, caplog):
+    tagger = make_tagger(freeze_lower_layers=frozen, use_image=True)
+    assert not tagger.use_image and not tagger.config["ablation"]["use_image"] and "ignores use_image" in caplog.text
+    reference = make_tagger(freeze_lower_layers=frozen, gradient_checkpointing=False)
+    assert all(layer.gradient_checkpointing for layer in tagger.model.lilt.encoder.layer)
+    assert not any(layer.gradient_checkpointing for layer in reference.model.lilt.encoder.layer)
+    for name, parameter in tagger.model.lilt.named_parameters():
+        should_freeze = frozen and (not name.startswith("encoder.") or any(
+            name.startswith(f"encoder.layer.{i}.") for i in range(frozen)))
+        assert parameter.requires_grad == (not should_freeze)
+    encoded = tagger.encode(["teapot", "tea"], [[10, 20, 30, 40]] * 2, word_labels=["B-item", "O"])
+    rng = torch.get_rng_state()
+    expected = reference(**encoded).loss
+    expected.backward()
+    torch.set_rng_state(rng)
+    actual = tagger(**encoded).loss
+    actual.backward()
+    torch.testing.assert_close(actual, expected)
+    for actual_parameter, expected_parameter in zip(tagger.parameters(), reference.parameters()):
+        torch.testing.assert_close(actual_parameter.grad, expected_parameter.grad)
+    with pytest.raises(ValueError, match="freeze_lower_layers"):
+        make_tagger(freeze_lower_layers=3)
+
+
+@pytest.mark.skipif(os.getenv("RUN_SLOW") != "1", reason="Set RUN_SLOW=1 to download LiLT")
+def test_pretrained_lilt_forward():
+    tagger = LiltTagger(load_config("configs/lilt.yaml"))
+    with torch.inference_mode():
+        assert tagger(**tagger.encode(["tea"], [[0, 0, 10, 10]])).logits.shape == (1, 512, len(LABELS))

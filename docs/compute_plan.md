@@ -106,6 +106,57 @@ Comparison with M1 on the same validation split:
 - Reloading each `best/` with `load_tagger` and predicting validation in fp32
   reproduces the logged best F1 exactly.
 
+## M2 LiLT-RoBERTa-base on CORD (3 Dec 2026)
+
+Same CORD split v1, BIO labels, Trainer, hyperparameters and overrides as B2
+(`last/` saved every 100 steps). LiLT reads text and boxes, never images; records
+come from the same image-free loader as B2, whose boxes are identical to the
+image-sized loader. The checkpoint ships the LayoutLMv3 fast tokenizer, so every
+sub-token gets its word's box exactly as in M1. Different pretrained backbones
+make this a model-family comparison; isolating individual signals requires the
+M1 ablations. Code: `073d74c`.
+
+Checkpoint: `SCUT-DLVCLab/lilt-roberta-en-base`, MIT licence; `model.safetensors`
+is 523,070,632 bytes (0.52 GB). Checked on its Hugging Face model card and
+repository files on 3 Dec 2026.
+
+```powershell
+$env:PYTHONPATH = "src"
+.venv\Scripts\python.exe -m docvision.training.train_tagger --config configs\lilt.yaml --seed 13 --device cuda --output_dir checkpoints --override precision=bf16 gradient_checkpointing=true training.batch_size=2 training.grad_accum_steps=4 training.eval_every_steps=100 training.save_every_steps=100
+```
+
+| Run id | Best val F1 (step / epoch) | Stopped at (step / epoch) | s / optimizer step | Mean epoch (s) | Fit wall time | Peak GPU memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| `lilt_seed13` | 0.9733 (1000 / 10) | 1300 / 13 | 0.449 | 48.9 | 10.6 min | 2.44 GiB |
+| `lilt_seed42` | 0.9726 (900 / 9) | 1200 / 12 | 0.436 | 47.6 | 9.5 min | 2.44 GiB |
+| `lilt_seed2024` | 0.9733 (1000 / 10) | 1300 / 13 | 0.436 | 47.9 | 10.4 min | 2.44 GiB |
+| **mean +- std** | **0.9731 +- 0.0004** | | | | | |
+
+Comparison on the same validation split (entity F1, mean of 3 seeds):
+
+| Model | Signals | Val F1 | Params | s / optimizer step | Inference (docs/s) |
+| --- | --- | --- | --- | --- | --- |
+| B2 XLM-R | text | 0.9639 +- 0.0033 | 277.5 M | 0.26 | 40-42 |
+| M2 LiLT | text + layout | 0.9731 +- 0.0004 | 130.2 M | 0.44 | 39-42 |
+| M1 LayoutLMv3 | text + layout + image | 0.9718 +- 0.0036 | 125.9 M | 0.62 | 21-24 |
+
+- M2 vs M1: +0.13 points on average, but the same-seed differences change sign
+  (+0.26, +0.37 and -0.25 points), so validation does not separate the two
+  layout models. M2 is much more stable across seeds (std 0.04 vs 0.36 points).
+- M2 vs B2: +0.92 points, and every M2 seed scores above every B2 seed (same
+  seed: +0.57, +1.11 and +1.06 points).
+- Per field (M2 vs M1): PRICE 0.989 vs 0.975 and ITEM_NAME 0.974 vs 0.973 are
+  higher; SUBTOTAL 0.958 vs 0.978 and TAX 0.940 vs 0.954 are lower. UNIT_PRICE is
+  0.922 for every M1 and M2 seed, so the same few UNIT_PRICE entities are missed
+  by both layout models.
+- Cost: about the parameter count and memory of M1, 1.4 times faster per
+  optimizer step than M1 because there is no image, and 1.6-2 times faster at
+  inference (all three families were timed in one reload pass, batch 8).
+- Overfit sanity check (`lilt_seed13_overfit16`): loss 3.10 -> 0.001, entity F1
+  1.0 from step 120, 0.121 s per optimizer step, 2.8 min wall time.
+- Reloading each `best/` with `load_tagger` and predicting validation in fp32
+  reproduces the logged best F1 exactly; no document is truncated.
+
 ## Budget for the remaining experiments (*estimate*)
 
 Based on 14-20 min per M1 run on this GPU:
@@ -114,7 +165,7 @@ Based on 14-20 min per M1 run on this GPU:
 | --- | --- | --- |
 | M1 ablations: no layout, no image, frozen lower layers (3 seeds each) | 9 | 2-3 h |
 | B2 XLM-R text-only baseline (3 seeds) | 3 | done: 29.7 min measured |
-| M2 LiLT (3 seeds) | 3 | about 1 h |
+| M2 LiLT (3 seeds) | 3 | done: 30.5 min measured |
 | DocBank (max_steps budget) | 1-3 | 1-3 h |
 
 Use `training.save_every_steps=100` for new runs: it writes `last/` once per

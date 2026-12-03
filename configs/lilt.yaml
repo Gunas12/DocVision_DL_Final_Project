@@ -1,0 +1,9 @@
+inherit: base.yaml
+dataset: cord
+model:
+  name: lilt
+  pretrained: SCUT-DLVCLab/lilt-roberta-en-base
+ablation:
+  use_layout: true
+  use_image: false
+  freeze_lower_layers: 0
