@@ -8,6 +8,7 @@ import pytest
 from docvision.data.docbank import (
     SPLITS,
     ZIP_PREFIX,
+    clamp_box,
     doc_key,
     load_docbank_split,
     make_manifest,
@@ -80,3 +81,8 @@ def test_load_split_from_zip(tmp_path):
     assert samples[0].words == ["Hello"] and samples[0].labels == ["title"]
     with pytest.raises(ValueError):
         next(load_docbank_split("dev", manifest_path, zip_path))
+
+def test_clamp_box_clips_and_orders():
+    assert clamp_box([5, 6, 7, 8]) == [5, 6, 7, 8]
+    assert clamp_box([-3, 10, 1200, 20]) == [0, 10, 1000, 20]
+    assert clamp_box([300, 400, 100, 200]) == [100, 200, 300, 400]

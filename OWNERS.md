@@ -1,16 +1,15 @@
 # Ownership
 
 Every folder and file has exactly one owner. **You edit only the files you own.**
-If you need a change in someone else's file, open an issue or send a pull request; the owner reviews it
-(this is enforced by `.github/CODEOWNERS`).
+If you need a change in someone else's file, open an issue or send a pull request and tag the owner in the description.
 
-| Member | GitHub handle | Name                  | Role                                                                 |
-| ------ | ------------- | --------------------- | -------------------------------------------------------------------- |
-| user#1 | @user1-github | _Surname, Given name_ | Lead, data, infrastructure/Docker, report assembly                   |
-| user#2 | @user2-github | _Surname, Given name_ | Modelling: XLM-R baseline, LayoutLMv3, LiLT, training infrastructure |
-| user#3 | @user3-github | _Surname, Given name_ | Structure and validation, slide assembly                             |
-| user#4 | @user4-github | _Surname, Given name_ | Experiments, BiLSTM-CRF, evaluation, MLOps                           |
-| user#5 | @user5-github | _Surname, Given name_ | Product: OCR, pipeline, API, UI, review loop                         |
+| Member | GitHub handle    | Name             | Role                                                                 |
+| ------ | ---------------- | ---------------- | -------------------------------------------------------------------- |
+| user#1 | @Gunas12         | Mammadova Gunash | Lead, data, infrastructure/Docker, report assembly                   |
+| user#2 | @Ali-Muradov     | Muradov Ali      | Modelling: XLM-R baseline, LayoutLMv3, LiLT, training infrastructure |
+| user#3 | @EsmiraMammadli  | Mammadli Esmira  | Structure and validation, slide assembly                             |
+| user#4 | @agilasgarli-sys | Askerov Agil     | Experiments, BiLSTM-CRF, evaluation, MLOps                           |
+| user#5 | @Punhan0         | Murselov Punhan  | Product: OCR, pipeline, API, UI, review loop                         |
 
 Default reviewer (cycle): user#1 is reviewed by user#2, user#2 by user#3, user#3 by user#4, user#4 by user#5, user#5 by user#1.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -29,14 +28,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 - `docker-compose.yml` - Run API and UI together
 - `.github/workflows/ci.yml` - CI: lint and tests on every push
 - `.github/PULL_REQUEST_TEMPLATE.md` - Pull request template with author and reviewer checklists
-- `.github/CODEOWNERS` - Automatic review requests per path
 - `data/README.md` - How to obtain the datasets, licences
 - `data/splits/cord_split_v1.json` - Fixed CORD split (committed)
 - `data/splits/docbank_subset_v1.json` - DocBank subset page ids
-- `scripts/download_data.sh` - Download CORD and the DocBank subset
+- `scripts/download_data.py` - Download CORD and the DocBank annotations
 - `scripts/prepare_docbank_subset.py` - Seeded DocBank subset selection
 - `scripts/make_noisy_eval.py` - Build OCR-noisy evaluation variants
-- `scripts/check_template_leftovers.sh` - Detect leftover template text in the report
+- `scripts/make_cord_split.py` - Create the frozen CORD split manifest
+- `scripts/eda_cord.py` - CORD statistics
+- `scripts/plot_data.py` - Data figures for the report
+- `scripts/check_template_leftovers.py` - Detect leftover template text in the report
 - `src/docvision/utils/seed.py` - Global seeding
 - `src/docvision/data/schema.py` - Label set and output JSON schema
 - `src/docvision/data/cord.py` - CORD loader (words, boxes, BIO labels, line-item groups)

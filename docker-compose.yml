@@ -8,9 +8,10 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # ASSUMPTION: variable names read by serve/api.py / pipeline/infer.py.
-      DOCVISION_CHECKPOINT: /app/checkpoints/layoutlmv3
-      DOCVISION_FEEDBACK_DIR: /app/data/feedback
+      # Variable names read by pipeline/infer.py, serve/api.py and feedback/store.py (user#5).
+      DOCVISION_MODEL_DIR: /app/checkpoints/layoutlmv3 # folder written by save_pretrained (config.yaml, labels.json, weights)
+      DOCVISION_OCR_BACKEND: easyocr
+      DOCVISION_FEEDBACK_PATH: /app/data/feedback/corrections.jsonl
     volumes:
       - ./checkpoints:/app/checkpoints:ro # trained weights are not in Git
       - ./data/feedback:/app/data/feedback # saved corrections (JSONL)

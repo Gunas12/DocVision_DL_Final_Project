@@ -93,7 +93,9 @@ def parse_page(lines: Iterable[str]) -> tuple[list[str], list[list[int]], list[s
 
 
 def clamp_box(box: list[int]) -> list[int]:
-    return [max(0, min(1000, v)) for v in box]
+    """Clip to 0-1000 and order the coordinates (the tagger rejects reversed boxes)."""
+    x0, y0, x1, y1 = (max(0, min(1000, v)) for v in box)
+    return [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)]
 
 
 def select_subset(
