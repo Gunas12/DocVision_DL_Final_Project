@@ -157,6 +157,41 @@ Comparison on the same validation split (entity F1, mean of 3 seeds):
 - Reloading each `best/` with `load_tagger` and predicting validation in fp32
   reproduces the logged best F1 exactly; no document is truncated.
 
+## M1 on DocBank
+
+Pending user-run measurements. LayoutLMv3 uses layout without images, the frozen
+DocBank subset and all 13 labels from `DOCBANK_LABELS`. Defaults: lr 5e-5, batch
+2 x accumulation 4, warmup 0.1, max length 512, 3000 optimizer steps maximum,
+evaluation every 500 steps, saves every 250 steps and patience 3. Steps are a
+configurable budget; use bf16 and gradient checkpointing on the GPU.
+
+User#1's `DocBankDataset.from_split` counts tokens with the model's own fast
+tokenizer and builds windows with `max_tokens=max_length-2`, overlap 0. Each word
+is scored once, so aggregating windows is equivalent to aggregating pages.
+An overlong word gets a separate window: its suffix is truncated, but its first
+subtoken supplies the single word prediction/label. Words with no represented
+token retain label 0 (DocBank has no O), probability 0 and zero hidden vectors.
+
+Selection uses word-level macro F1 over all 13 classes (`val_f1` is its alias).
+Logs also contain `val_macro_f1`, `val_micro_f1`, `val_f1_<class>` and
+`eval_seconds` (prediction and scoring, excluding checkpoint saves). Absent
+classes score zero, so a small overfit subset may have macro F1 below 1 even
+with perfect predictions. Micro F1 equals word accuracy. Unlike the DocBank
+paper's area-based metric, every word has equal weight; scores are not directly
+comparable. CORD retains strict BIO entity F1.
+Programmatic DocBank Trainer calls must supply a word-level `metric_fn`; missing
+adapters raise instead of silently applying BIO scoring.
+
+Loading prints pages with windows, window counts and loading seconds. `--limit`
+caps pages per split; `--overfit_n` selects windows. Limited run directories have
+`_limit<N>` after any overfit suffix, keeping smoke runs separate from full runs.
+The native loader holds all windows in memory; startup is repeated on resume.
+Profile sample counts and throughput refer to windows, not pages.
+
+| Run id | Train / val pages | Train / val windows | s / optimizer step | Eval time (s) | Peak GPU memory | Best val macro F1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `docbank_seed13` | | | | | | |
+
 ## Budget for the remaining experiments (*estimate*)
 
 Based on 14-20 min per M1 run on this GPU:
