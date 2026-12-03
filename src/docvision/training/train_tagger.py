@@ -10,6 +10,7 @@ import numpy as np
 import torch
 from PIL import Image
 
+from docvision.data.cord import CordSample, parse_ground_truth
 from docvision.data.dataset import CordDataset
 from docvision.data.schema import LABELS
 from docvision.models.layoutlmv3_tagger import (
@@ -18,6 +19,7 @@ from docvision.models.layoutlmv3_tagger import (
     load_config,
     load_tagger,
 )
+from docvision.models.text_baseline import TextBaselineTagger
 from docvision.training.trainer import Trainer
 
 
@@ -45,10 +47,28 @@ def _split(split):
         raise ValueError("Only train and validation are allowed; the test split is reserved")
 
 
-def cord_records(split, root, use_images=True):
+def _text_cord_dataset(split, root, source=None):
+    """Reuse the official parser, selecting ground truth before any image access."""
+    _split(split)
+    if source is None:
+        from datasets import load_from_disk
+        source = load_from_disk(str(root))[split]
+    samples = []
+    for i, example in enumerate(source.select_columns(["ground_truth"])):
+        gt = json.loads(example["ground_truth"])
+        size = gt.get("meta", {}).get("image_size", {})
+        if not size.get("width") or not size.get("height"):
+            raise ValueError("Text-only CORD requires ground_truth.meta.image_size width/height")
+        width, height = size["width"], size["height"]
+        samples.append(CordSample(f"cord-{split}-{i:04d}", split, i, width, height,
+                                  **parse_ground_truth(gt, width, height)))
+    return CordDataset(samples)
+
+
+def cord_records(split, root, use_images=True, *, text_only=False):
     """Use user#1's official split and string labels; retain no decoded images."""
     _split(split)
-    dataset = CordDataset.from_split(split, root, load_images=use_images)
+    dataset = _text_cord_dataset(split, root) if text_only else CordDataset.from_split(split, root, load_images=use_images)
     metadata = [{"words": s.words, "boxes": s.boxes, "labels": s.labels, "group_ids": s.group_ids,
                  "split": s.split, "index": s.index, "id": s.sample_id} for s in dataset.samples]
     loader = (lambda r: dataset.image_loader(r["index"])) if dataset.image_loader else None
@@ -96,13 +116,17 @@ def main(argv=None):
     config["seed"] = config.get("seed", 13) if args.seed is None else args.seed
     if config.get("num_workers", 0) != 0:
         raise ValueError("num_workers must remain 0; Windows worker spawning has not been validated")
-    if config["model"]["name"] != "layoutlmv3":
-        raise ValueError("Only the implemented layoutlmv3 tagger is currently supported")
+    models = {"layoutlmv3": LayoutLMv3Tagger, "text_baseline": TextBaselineTagger}
+    name = config["model"]["name"]
+    if name not in models:
+        raise ValueError(f"Unsupported tagger family: {name}")
     if config.get("dataset", "cord") != "cord" and not args.train_jsonl:
         raise ValueError("Non-CORD datasets require --train_jsonl / --val_jsonl")
     if args.max_steps is not None:
         config["training"]["max_steps"] = args.max_steps
     config.setdefault("ablation", {})["use_image"] = config.get("ablation", {}).get("use_image", True) and not args.no_images
+    if name == "text_baseline":
+        config["ablation"].update(use_image=False, use_layout=False)
     use_images = config["ablation"]["use_image"]
     suffix = f"_overfit{args.overfit_n}" if args.overfit_n is not None else ""
     directory = (args.output_dir or Path(config.get("output_dir", "checkpoints"))) / f"{args.config.stem}_seed{config['seed']}{suffix}"
@@ -113,7 +137,7 @@ def main(argv=None):
     if bool(args.train_jsonl) != bool(args.val_jsonl) and not (args.train_jsonl and args.overfit_n):
         raise ValueError("Provide both --train_jsonl and --val_jsonl, or use training JSONL with --overfit_n")
     print("loading training records...", flush=True)
-    train = jsonl_records(args.train_jsonl, "train", use_images) if args.train_jsonl else cord_records("train", args.data_root, use_images)
+    train = jsonl_records(args.train_jsonl, "train", use_images) if args.train_jsonl else cord_records("train", args.data_root, use_images, text_only=name == "text_baseline")
     if args.overfit_n is not None:
         if not 1 <= args.overfit_n <= len(train):
             raise ValueError("overfit_n must be between 1 and the number of training documents")
@@ -121,14 +145,14 @@ def main(argv=None):
         validation = train
     else:
         print("loading validation records...", flush=True)
-        validation = jsonl_records(args.val_jsonl, "validation", use_images) if args.val_jsonl else cord_records("validation", args.data_root, use_images)
+        validation = jsonl_records(args.val_jsonl, "validation", use_images) if args.val_jsonl else cord_records("validation", args.data_root, use_images, text_only=name == "text_baseline")
     random.seed(config["seed"])
     np.random.seed(config["seed"])
     torch.manual_seed(config["seed"])
     checkpoint = directory / "last" if args.resume == "auto" else Path(args.resume) if args.resume else None
     if args.resume == "auto" and not (checkpoint / "trainer_state.pt").is_file():
         checkpoint = directory / ".last.previous"
-    tagger = load_tagger(checkpoint, args.device) if checkpoint and (checkpoint / "trainer_state.pt").is_file() else LayoutLMv3Tagger(config, device=args.device)
+    tagger = load_tagger(checkpoint, args.device) if checkpoint and (checkpoint / "trainer_state.pt").is_file() else models[name](config, device=args.device)
     if list(tagger.id2label.values()) != config["labels"]:
         raise ValueError("Checkpoint labels must match the requested config labels")
     trainer = Trainer(tagger, train, validation, config, device=args.device, overwrite=args.overwrite)

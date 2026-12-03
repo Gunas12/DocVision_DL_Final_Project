@@ -1,0 +1,8 @@
+inherit: base.yaml
+dataset: cord
+model:
+  name: text_baseline
+  pretrained: xlm-roberta-base
+ablation:
+  use_layout: false
+  use_image: false
