@@ -1,17 +1,64 @@
-# UI specification
+# DocVision Review UI
 
-Owner: user#5. Mockups: `docs/ui_mockups/01_upload_queue.png`, `02_review_screen.png`, `03_dashboard.png` (illustrative data).
+Owner: user#5. Run the application with `streamlit run src/docvision/serve/ui.py`.
+The interface uses Streamlit's wide layout with a 1366 px maximum content width and is designed for a 1366x768 demo display.
 
-| Screen | Component | API / module | Notes |
-|---|---|---|---|
-| Upload and queue | Dropzone, queue table | `POST /extract`, `pipeline/infer.py` | Batch upload; status: processing, needs review, auto-approved |
-| Upload and queue | Sidebar: model, OCR engine, threshold, validation rules | pipeline configuration | Threshold is calibrated on the validation split |
-| Review | Image with coloured boxes | `ocr/engine.py` | Click a row to highlight its box (and vice versa) |
-| Review | Editable fields with confidence chips | structure output of `postprocess/` | Flag: confidence below threshold or a rule failed |
-| Review | Validation banner | `validation/rules.py` | For example, sum of items does not match subtotal |
-| Review | Approve, Save corrections, Skip | `POST /correct`, `feedback/store.py` | JSONL: image hash, prediction, correction, time |
-| Dashboard | KPI cards, review effort before/after | `evaluation/review_effort.py` | |
-| Dashboard | Retrain, Export corrections | `feedback/finetune.py` | Suggested after 50 corrections |
+## 1. Upload and queue
 
-Design rules: colour by field type (item blue, quantity purple, price green, subtotal/tax orange, total red);
-flag yellow, error red, approved green; every screen fits 1366x768; saving a correction takes one click.
+- Upload multiple JPG, PNG, or PDF files. Each PDF page becomes its own queue entry.
+- `Process uploads` runs `pipeline/infer.py` with the selected model, OCR backend, confidence threshold, and validation rules.
+- The queue reports document status (`Needs review`, `Auto-approved`, `Approved`, `Corrected`, or `Skipped`), flag count, minimum field confidence, and inference latency.
+- Sidebar controls select LayoutLMv3-base, LiLT, or XLM-R; EasyOCR, PaddleOCR, Tesseract, or automatic OCR fallback; a review threshold (tau) defaulting to 0.80; and arithmetic, format, required-field, and confidence checks.
+- PDF support uses `pdf2image` and requires Poppler to be installed on the host. A missing converter is reported in the upload screen.
+- The sidebar reports the active model configuration, selected OCR backend, and observed p50 latency.
+
+## 2. Review
+
+- The left panel shows the uploaded page and overlays normalized OCR-derived field boxes.
+- The right panel provides editable line-item fields and document totals, confidence values, and validation warnings.
+- `Approve` accepts the result, `Save corrections` appends the prediction and corrected schema document to the feedback JSONL store, and `Skip` removes the entry from the active review list.
+- The correction counter reports the number of stored feedback records toward the suggested 50-correction retraining point.
+- `feedback/finetune.py` previews by default. Short CPU fine-tuning is opt-in and requires a configured model checkpoint plus at least two corrections that can be aligned to OCR words. Training state is resumable from the output directory.
+
+## 3. Dashboard
+
+- KPI cards show documents processed, average correction records per processed document, auto-approved percentage, and observed latency p50/p95.
+- A bar chart counts corrected fields from stored prediction/correction pairs.
+- The review-effort comparison area is reserved for the `evaluation/review_effort.py` metrics. That module is not present in the current checkout, so the UI explicitly reports that measured Tagger-only, relation-plus-rules, and retraining comparisons are unavailable rather than presenting invented values.
+- Active-learning progress shows stored corrections toward 50. `Retrain model` runs a dry-run preview unless the short fine-tuning option is enabled. `Export corrections` downloads JSONL feedback.
+
+## Color legend
+
+| Field / state | Color |
+|---|---|
+| Item name | Blue |
+| Quantity | Purple |
+| Unit price / price | Green |
+| Subtotal, tax, service, discount | Orange |
+| Total | Red |
+| Low confidence | Yellow |
+| Arithmetic or format validation error | Red outline |
+| Approved | Green status |
+
+Validation flags remain visible as text as well as color, so the screen does not rely on color alone.
+
+## API and module mapping
+
+| UI action | API / module |
+|---|---|
+| Select model / configure inference | `pipeline/infer.py`, `models/layoutlmv3_tagger.py` checkpoint loader |
+| Select OCR and show boxes | `ocr/engine.py` |
+| Upload and queue documents | `pipeline/infer.py`, `POST /extract` |
+| Show extracted fields and validation | `postprocess/` and `validation/` when implemented; schema-compatible fallbacks otherwise |
+| Save reviewer corrections | `feedback/store.py`, `POST /correct` |
+| Review-effort metrics | `evaluation/review_effort.py` when available |
+| Preview, fine-tune, and export | `feedback/finetune.py`, JSONL feedback store |
+
+## Live demo scenario
+
+1. Start the API if desired and launch the Streamlit app. Select the model and OCR backend available on the demo machine.
+2. Upload a receipt image and a multi-page PDF, keep threshold tau at 0.80, and process the queue.
+3. Open a flagged receipt, inspect colored boxes and confidence values, correct an item name or total, then select `Save corrections`.
+4. Approve a second document and skip a third to demonstrate the three review outcomes.
+5. Open the dashboard, inspect observed latency and correction counts, export the JSONL records, and click `Retrain model` to show the dry-run summary.
+6. If a compatible checkpoint and enough aligned corrections are configured, opt into short CPU fine-tuning; the trainer resumes from its last checkpoint on subsequent runs.

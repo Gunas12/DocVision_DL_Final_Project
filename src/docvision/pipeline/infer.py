@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import inspect
 import os
 import re
 from collections.abc import Callable, Sequence
@@ -15,18 +16,28 @@ from docvision.data.schema import (
     Document,
     ExtractedField,
     LineItem,
-    ReviewFlag,
 )
 from docvision.ocr.engine import ImageSource, OCREngine, load_image
 
 _DEFAULT_OCR = OCREngine(os.environ.get("DOCVISION_OCR_BACKEND", "auto"))
-_LOADED_TAGGER: Any = None
-_LOADED_TAGGER_PATH: str | None = None
+_LOADED_TAGGERS: dict[tuple[str, str], Any] = {}
+
+_MODEL_ALIASES = {
+    "layoutlmv3": "layoutlmv3",
+    "layoutlmv3-base": "layoutlmv3",
+    "lilt": "lilt",
+    "xlm-r": "text_baseline",
+    "xlmr": "text_baseline",
+    "text_baseline": "text_baseline",
+}
+_MODEL_LABELS = {
+    "layoutlmv3": "LayoutLMv3-base",
+    "lilt": "LiLT",
+    "text_baseline": "XLM-R",
+}
 
 
-def _find_callable(
-    modules: Sequence[str], name: str
-) -> Callable[..., Any] | None:
+def _find_callable(modules: Sequence[str], name: str) -> Callable[..., Any] | None:
     for module_name in modules:
         try:
             module = importlib.import_module(module_name)
@@ -40,21 +51,37 @@ def _find_callable(
     return None
 
 
-def _configured_predictor() -> Callable[..., Any] | None:
-    global _LOADED_TAGGER, _LOADED_TAGGER_PATH
-    model_dir = os.environ.get("DOCVISION_MODEL_DIR")
+def _model_family(model_name: str | None) -> str | None:
+    if model_name is None:
+        return None
+    try:
+        return _MODEL_ALIASES[model_name.casefold()]
+    except KeyError as exc:
+        raise ValueError(f"Unsupported model selection: {model_name}") from exc
+
+
+def _configured_predictor(model_name: str | None = None) -> Callable[..., Any] | None:
+    family = _model_family(model_name or os.environ.get("DOCVISION_MODEL_NAME"))
+    family_path = (
+        os.environ.get(f"DOCVISION_MODEL_DIR_{family.upper()}") if family else None
+    )
+    model_dir = family_path or os.environ.get("DOCVISION_MODEL_DIR")
     if model_dir:
-        if _LOADED_TAGGER is None or _LOADED_TAGGER_PATH != model_dir:
+        cache_key = (family or "configured", model_dir)
+        if cache_key not in _LOADED_TAGGERS:
             module = importlib.import_module("docvision.models.layoutlmv3_tagger")
-            _LOADED_TAGGER = module.load_tagger(model_dir, device="cpu")
-            _LOADED_TAGGER_PATH = model_dir
-        return _LOADED_TAGGER.predict
+            _LOADED_TAGGERS[cache_key] = module.load_tagger(model_dir, device="cpu")
+        tagger = _LOADED_TAGGERS[cache_key]
+        loaded_family = tagger.config["model"]["name"]
+        if family and loaded_family != family:
+            raise ValueError(
+                f"Checkpoint at {model_dir!r} is {loaded_family}, not the selected {family} model."
+            )
+        return tagger.predict
     return _find_callable(("docvision.models",), "predict")
 
 
-def _line_groups(
-    words: list[str], boxes: list[list[int]]
-) -> list[list[int]]:
+def _line_groups(words: list[str], boxes: list[list[int]]) -> list[list[int]]:
     rows: dict[int, list[int]] = {}
     for index, box in enumerate(boxes):
         center = (box[1] + box[3]) // 2
@@ -123,8 +150,9 @@ def _prediction(
     boxes: list[list[int]],
     image: Any,
     predictor: Callable[..., Any] | None,
+    model_name: str | None,
 ) -> dict[str, Any]:
-    predictor = predictor or _configured_predictor()
+    predictor = predictor or _configured_predictor(model_name)
     if predictor is None:
         return _fallback_prediction(words, boxes)
     result = predictor(words=words, boxes=boxes, image=image)
@@ -224,37 +252,150 @@ def _document_dict(value: Any) -> dict[str, Any]:
     raise TypeError("The structure adapter must return a Document or mapping.")
 
 
-def _add_fallback_validation(document: dict[str, Any]) -> None:
+def _add_fallback_validation(
+    document: dict[str, Any],
+    confidence_threshold: float,
+    validation_options: dict[str, bool],
+) -> None:
     flags = document.setdefault("review_flags", [])
-    for field_name in ("subtotal", "tax", "service", "discount", "total"):
-        field_value = document.get(field_name)
-        if field_value and field_value.get("confidence", 0.0) < 0.75:
-            flags.append(
-                ReviewFlag(
-                    kind="low_confidence",
-                    field=field_name.upper(),
-                    message="The extracted value has low confidence.",
-                ).__dict__
-            )
-    if not document.get("total"):
-        flags.append(
-            ReviewFlag(
-                kind="missing_field",
-                field="TOTAL",
-                message="A document total was not detected.",
-            ).__dict__
+
+    def add_flag(kind: str, field_name: str, message: str) -> None:
+        flag = {"kind": kind, "field": field_name, "message": message}
+        if flag not in flags:
+            flags.append(flag)
+
+    fields = ("subtotal", "tax", "service", "discount", "total")
+    if validation_options.get("confidence", True):
+        for field_name in fields:
+            field_value = document.get(field_name)
+            if (
+                field_value
+                and field_value.get("confidence", 0.0) < confidence_threshold
+            ):
+                add_flag(
+                    "low_confidence",
+                    field_name.upper(),
+                    "The extracted value has low confidence.",
+                )
+        for item_index, item in enumerate(document.get("menu", [])):
+            for field_name, field_value in item.items():
+                if (
+                    field_value
+                    and field_value.get("confidence", 0.0) < confidence_threshold
+                ):
+                    add_flag(
+                        "low_confidence",
+                        f"menu[{item_index}].{field_name}",
+                        "The extracted value has low confidence.",
+                    )
+
+    if validation_options.get("formats", True):
+        for field_name in fields:
+            field_value = document.get(field_name)
+            if field_value and field_value.get("value") is None:
+                add_flag(
+                    "format",
+                    field_name.upper(),
+                    "The extracted amount could not be parsed as a number.",
+                )
+
+    if validation_options.get("missing_fields", True) and not document.get("total"):
+        add_flag(
+            "missing_field",
+            "TOTAL",
+            "A document total was not detected.",
         )
+
+    if validation_options.get("arithmetic", True):
+        subtotal = document.get("subtotal")
+        item_sum = sum(
+            item.get("price", {}).get("value") or 0
+            for item in document.get("menu", [])
+            if item.get("price")
+        )
+        if (
+            subtotal
+            and document.get("menu")
+            and subtotal.get("value") is not None
+            and abs(item_sum - subtotal["value"]) > 0.02
+        ):
+            add_flag(
+                "arithmetic",
+                "SUBTOTAL",
+                "The sum of line-item prices does not match the subtotal.",
+            )
+        total = document.get("total")
+        if (
+            total
+            and subtotal
+            and total.get("value") is not None
+            and subtotal.get("value") is not None
+        ):
+            expected = (
+                subtotal["value"]
+                + (document.get("tax") or {}).get("value", 0)
+                + (document.get("service") or {}).get("value", 0)
+                - (document.get("discount") or {}).get("value", 0)
+            )
+            if abs(expected - total["value"]) > 0.02:
+                add_flag(
+                    "arithmetic",
+                    "TOTAL",
+                    "The total does not match subtotal, tax, service, and discount.",
+                )
+
     document["needs_review"] = bool(flags)
 
 
-def get_model_info() -> dict[str, str | None]:
-    model_dir = os.environ.get("DOCVISION_MODEL_DIR")
+def _call_adapter(adapter: Callable[..., Any], context: dict[str, Any]) -> Any:
+    try:
+        signature = inspect.signature(adapter)
+    except (TypeError, ValueError):
+        return adapter(**context)
+    parameters = signature.parameters
+    if any(
+        parameter.kind is inspect.Parameter.VAR_KEYWORD
+        for parameter in parameters.values()
+    ):
+        return adapter(**context)
+    positional: list[Any] = []
+    keyword: dict[str, Any] = {}
+    for name, parameter in parameters.items():
+        if name not in context:
+            if parameter.default is inspect.Parameter.empty:
+                raise TypeError(
+                    f"Cannot adapt {adapter.__module__}.{adapter.__name__}: "
+                    f"required parameter {name!r} is unsupported."
+                )
+            continue
+        if parameter.kind is inspect.Parameter.POSITIONAL_ONLY:
+            positional.append(context[name])
+        elif parameter.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            keyword[name] = context[name]
+    return adapter(*positional, **keyword)
+
+
+def get_model_info(model_name: str | None = None) -> dict[str, str | None]:
+    family = _model_family(model_name or os.environ.get("DOCVISION_MODEL_NAME"))
+    family_path = (
+        os.environ.get(f"DOCVISION_MODEL_DIR_{family.upper()}") if family else None
+    )
+    model_dir = family_path or os.environ.get("DOCVISION_MODEL_DIR")
     if model_dir:
-        return {"name": Path(model_dir).name, "type": "configured"}
+        return {
+            "name": _MODEL_LABELS.get(family or "", Path(model_dir).name),
+            "type": "configured",
+        }
     predictor = _find_callable(("docvision.models",), "predict")
     if predictor:
         return {"name": predictor.__module__, "type": "configured"}
-    return {"name": "rule-based fallback", "type": "fallback"}
+    return {
+        "name": _MODEL_LABELS.get(family or "", "rule-based fallback"),
+        "type": "fallback",
+    }
 
 
 def infer(
@@ -262,14 +403,30 @@ def infer(
     *,
     ocr_engine: OCREngine | None = None,
     predictor: Callable[..., Any] | None = None,
+    model_name: str | None = None,
+    confidence_threshold: float = 0.8,
+    validation_options: dict[str, bool] | None = None,
 ) -> dict[str, Any]:
     """Extract a schema-compatible document and include OCR provenance."""
+    if not 0 <= confidence_threshold <= 1:
+        raise ValueError("confidence_threshold must be between 0 and 1.")
+    if model_name is not None:
+        _model_family(model_name)
+    options = {
+        "arithmetic": True,
+        "formats": True,
+        "missing_fields": True,
+        "confidence": True,
+        **(validation_options or {}),
+    }
+    if any(not isinstance(value, bool) for value in options.values()):
+        raise TypeError("Validation options must be boolean values.")
     image = load_image(source)
     engine = ocr_engine or _DEFAULT_OCR
     words, boxes = engine.extract(image)
     if len(words) != len(boxes):
         raise ValueError("OCR must return one bounding box per word.")
-    prediction = _prediction(words, boxes, image, predictor)
+    prediction = _prediction(words, boxes, image, predictor, model_name)
     structure = _find_callable(
         (
             "docvision.postprocess",
@@ -280,13 +437,17 @@ def infer(
         ),
         "structure",
     )
+    structure_context = {
+        "words": words,
+        "boxes": boxes,
+        "labels": prediction["labels"],
+        "confidences": prediction["probs"],
+        "probs": prediction["probs"],
+        "prediction": prediction,
+        "image": image,
+    }
     if structure:
-        structured = structure(
-            words=words,
-            boxes=boxes,
-            labels=prediction["labels"],
-            confidences=prediction["probs"],
-        )
+        structured = _call_adapter(structure, structure_context)
         result = _document_dict(structured)
     else:
         result = _fallback_structure(
@@ -297,11 +458,25 @@ def infer(
         ("docvision.validation", "docvision.validation.rules"), "validate"
     )
     if validator:
-        validated = validator(result)
+        validated = _call_adapter(
+            validator,
+            {
+                "document": result,
+                "result": result,
+                "confidence_threshold": confidence_threshold,
+                "threshold": confidence_threshold,
+                "validation_options": options,
+                "rules": options,
+            },
+        )
         if validated is not None:
             result = _document_dict(validated)
     else:
-        _add_fallback_validation(result)
-    result["ocr"] = {"words": words, "boxes": boxes}
-    result["model"] = get_model_info()
+        _add_fallback_validation(result, confidence_threshold, options)
+    result["ocr"] = {
+        "words": words,
+        "boxes": boxes,
+        "engine": engine.info,
+    }
+    result["model"] = get_model_info(model_name)
     return result

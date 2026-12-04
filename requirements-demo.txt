@@ -7,3 +7,4 @@ pydantic
 requests
 httpx
 python-multipart
+pdf2image

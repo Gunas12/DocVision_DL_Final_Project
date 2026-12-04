@@ -82,3 +82,31 @@ def test_correct_persists_feedback_record(monkeypatch, tmp_path):
     assert record["image_hash"] == "a" * 64
     assert record["correction"] == {"total": "4.00"}
     assert record["timestamp"]
+
+
+def test_infer_accepts_selected_model_and_validation_options():
+    infer = importlib.import_module("docvision.pipeline.infer")
+
+    def predictor(*, words, boxes, image):
+        return {
+            "labels": ["B-ITEM_NAME", "B-PRICE", "O", "B-TOTAL"],
+            "probs": [0.98, 0.96, 0.99, 0.97],
+        }
+
+    result = infer.infer(
+        _synthetic_receipt(),
+        ocr_engine=DummyOCREngine(),
+        predictor=predictor,
+        model_name="xlm-r",
+        validation_options={
+            "arithmetic": False,
+            "formats": False,
+            "missing_fields": False,
+            "confidence": False,
+        },
+    )
+
+    assert result["menu"][0]["name"]["text"] == "Coffee"
+    assert result["total"]["text"] == "3.50"
+    assert result["review_flags"] == []
+    assert result["model"]["name"] == "XLM-R"
