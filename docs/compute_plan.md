@@ -157,9 +157,9 @@ Comparison on the same validation split (entity F1, mean of 3 seeds):
 - Reloading each `best/` with `load_tagger` and predicting validation in fp32
   reproduces the logged best F1 exactly; no document is truncated.
 
-## M1 on DocBank
+## M1 LayoutLMv3-base on DocBank (4 Dec 2026)
 
-Pending user-run measurements. LayoutLMv3 uses layout without images, the frozen
+LayoutLMv3 uses layout without images, the frozen
 DocBank subset and all 13 labels from `DOCBANK_LABELS`. Defaults: lr 5e-5, batch
 2 x accumulation 4, warmup 0.1, max length 512, 3000 optimizer steps maximum,
 evaluation every 500 steps, saves every 250 steps and patience 3. Steps are a
@@ -188,9 +188,40 @@ caps pages per split; `--overfit_n` selects windows. Limited run directories hav
 The native loader holds all windows in memory; startup is repeated on resume.
 Profile sample counts and throughput refer to windows, not pages.
 
+```powershell
+$env:PYTHONPATH = "src"
+.venv\Scripts\python.exe -m docvision.training.train_tagger --config configs\docbank.yaml --seed 13 --device cuda --output_dir checkpoints --override precision=bf16 gradient_checkpointing=true
+```
+
 | Run id | Train / val pages | Train / val windows | s / optimizer step | Eval time (s) | Peak GPU memory | Best val macro F1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `docbank_seed13` | | | | | | |
+| `docbank_seed13` | 9,994 / 1,000 | 37,080 / 5,131 | 0.232 | 52 | 2.36 GiB | 0.8111 (step 3000) |
+
+Measured on 4 Dec 2026 with code `3ec3fe2`:
+
+- Six of the 10,000 training pages have no words, so 9,994 pages give windows.
+  One epoch is 4,635 optimizer steps; the 3000-step budget covers 0.65 epoch.
+- The run used the whole budget and did not stop early. Validation macro F1 rose
+  at every evaluation (0.281, 0.553, 0.577, 0.735, 0.797 and 0.811 at steps
+  500 to 3000), so a longer schedule should still help.
+- Fit wall time 17.2 min. Loading and windowing take about 1 min more before
+  training (train 48 s, validation 8 s) and are repeated on resume.
+- Best checkpoint (step 3000): macro F1 0.8111, micro F1 (word accuracy) 0.9644.
+  Per class: figure 1.000, paragraph 0.980, abstract 0.951, reference 0.949,
+  section 0.942, caption 0.930, title 0.862, equation 0.860, table 0.823,
+  author 0.796, footer 0.770, list 0.683, date 0.000.
+- `date` has only 57 of the 884,176 validation words and is never predicted.
+  Because every class has weight 1/13, macro F1 over the other 12 classes is
+  0.879.
+- Overfit sanity check (`docbank_seed13_overfit16_limit20`: 16 windows from 20
+  pages, batch 2, no accumulation, 400 steps): loss 2.59 -> 0.001, micro F1
+  0.9993. The 16 windows contain 4 classes; equation, list and paragraph reach
+  F1 1.0, while section (2 words) is never predicted, so macro F1 stays at
+  0.2307.
+- Smoke run (`docbank_seed13_limit20`, 20 pages, 20 steps): pipeline check only.
+- Reloading `best/` with `load_tagger` and predicting validation in fp32
+  reproduces macro F1 0.8111 exactly; 117 windows/s at batch 8, no window is
+  truncated.
 
 ## Budget for the remaining experiments (*estimate*)
 
@@ -201,7 +232,7 @@ Based on 14-20 min per M1 run on this GPU:
 | M1 ablations: no layout, no image, frozen lower layers (3 seeds each) | 9 | 2-3 h |
 | B2 XLM-R text-only baseline (3 seeds) | 3 | done: 29.7 min measured |
 | M2 LiLT (3 seeds) | 3 | done: 30.5 min measured |
-| DocBank (max_steps budget) | 1-3 | 1-3 h |
+| DocBank (max_steps budget) | 1 | done: 17.2 min measured (3000 steps) |
 
 Use `training.save_every_steps=100` for new runs: it writes `last/` once per
 epoch instead of four times and lowers the chance of Windows file locks.
