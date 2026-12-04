@@ -1,2 +1,92 @@
 % Owner: user#2 - Models and training
 % Write only your own section. Keep claims backed by a table or figure.
+\section{Models and Training}
+\label{sec:model}
+
+All taggers solve the same task: given the words of a document, their boxes and optionally the page image, assign
+one label to every word. On CORD the labels are the 19 BIO tags of the nine fields (Section~\ref{sec:setup}); on
+DocBank they are the 13 layout classes without BIO prefixes. The model's tokenizer splits each word into
+sub-tokens. Only the first sub-token of a word carries its training label; the loss ignores the others. At
+inference a word takes the softmax distribution of its first sub-token. Every tagger returns, per word, the label,
+the full distribution and, on request, the first sub-token's hidden vector. The relation head and the review
+threshold of the next section consume these outputs, so the three taggers share one interface and can replace
+each other without changes downstream.
+
+\subsection{Taggers}
+\textbf{M1: LayoutLMv3-base}~\cite{huang2022layoutlmv3} is a 12-layer Transformer over three signals: the word
+sub-tokens, a 2D position embedding of each word's box on the 0--1000 scale, and the page image, resized to
+224$\times$224 pixels and cut into 196 patches of 16$\times$16 pixels. Text tokens and image patches attend to each
+other in every layer. The model was pre-trained on document images with masked language modelling, masked image
+modelling and word--patch alignment. A linear layer on the text positions predicts the labels.
+
+\textbf{M2: LiLT}~\cite{wang2022lilt} keeps text and layout in two parallel Transformer streams: a text stream
+initialised from RoBERTa-base and a smaller layout stream over the box embeddings. A bi-directional attention
+complementation mechanism shares the attention scores of each stream with the other. The layout stream is
+pre-trained so that it can be combined with text models of other languages. We use the English checkpoint
+(\texttt{lilt-roberta-en-base}). M2 uses no image, and every sub-token receives the box of its word. Unlike the
+LayoutLMv3 weights, this checkpoint is released under the MIT licence, which matters for the product setting.
+
+\textbf{B2: XLM-R-base}~\cite{conneau2020xlmr} is the text-only baseline. It reads the words in reading order,
+without boxes or image. CORD receipts are Indonesian, so we chose a multilingual model. With its 250k-token
+vocabulary no CORD receipt is longer than 243 sub-tokens, against 296 with the RoBERTa vocabulary of M1 and M2.
+B2 versus M2 asks how much a layout signal adds to a text model. The two backbones differ as well, so the
+ablations of M1 separate layout and image within one model: boxes can be set to zero (no layout), the image branch
+can be removed (no image), and the lower layers can be frozen.
+
+\subsection{Long documents}
+No CORD receipt exceeds the 512-token input of any tagger, so CORD needs no splitting. DocBank pages are longer
+(Section~\ref{sec:setup}). We cut each page into consecutive windows of at most 510 sub-tokens, counted with the
+LayoutLMv3 tokenizer, plus the two special tokens, without overlap. Every word therefore lies in exactly one window,
+and scores summed over windows equal scores summed over pages. The 9,994 training pages with words give 37,080
+windows; the 1,000 validation pages give 5,131. We downloaded only the DocBank annotation files, not the page
+images, so M1 runs on DocBank with text and layout only.
+
+\subsection{Training procedure}
+All models use the same training loop and the same hyperparameters, which we did not tune: AdamW with learning rate
+$5\cdot10^{-5}$ and weight decay 0.01, a linear warm-up over the first 10\% of the steps followed by linear decay
+to zero, gradient clipping at norm 1.0, and a batch of 2 documents with gradient accumulation over 4 batches
+(effective batch 8). Training runs in bf16 autocast with gradient checkpointing.
+
+On CORD one epoch is 100 optimizer steps. The schedule is laid out for at most 20 epochs. We evaluate on the
+validation split after every epoch and stop after three evaluations without improvement; the checkpoint with the
+best validation score is kept. The selection metric is strict IOB2 entity F1 (seqeval). Every CORD run stopped
+early, after 11 to 17 epochs. Each CORD model is trained with seeds 13, 42 and 2024; the seed fixes the
+initialisation of the classification layer, dropout and the data order, which is reshuffled every epoch with seed
+plus epoch.
+
+On DocBank one epoch is 4,635 optimizer steps, and we evaluate every 500 steps. The selection metric is the
+word-level macro F1 over the 13 classes; unlike the area-based metric of the DocBank paper, every word has the same
+weight. A two-epoch run stopped early at step 6,000 with its best checkpoint at the end of the first epoch. Because
+of the budget, DocBank uses seed 13 only.
+
+Checkpoints store the optimizer, scheduler and random-number states, so an interrupted run resumes at the same step
+with the same data order. Reloading each best checkpoint and predicting the validation split reproduces its logged
+score exactly. Model selection uses the validation split only; the test splits are evaluated once
+(Section~\ref{sec:setup}).
+
+\subsection{Cost}
+Table~\ref{tab:modelcost} lists the size and cost of the three CORD taggers on one NVIDIA RTX 5070 Ti (16 GB).
+M1 is the slowest model: its 196 image patches lengthen every sequence, and each page image must be decoded.
+B2 needs the most memory because of its large embedding matrix. Peak memory stays below 6 GiB for every model, so
+gradient checkpointing is not required on this GPU; we kept it on for comparable timings. One CORD run took
+13.6--19.5 minutes for M1, 9.5--10.6 for M2 and 8.9--10.7 for B2; the nine runs together took 1.9 hours. The two
+DocBank runs of M1 (3,000 steps and the two-epoch run) took 17.2 and 36.6 minutes at 0.23--0.25 s per optimizer
+step and 2.36 GiB peak memory. The two image-free taggers predict 1.7 to 2 times as many receipts per second as M1.
+
+\begin{table}[t]
+\centering
+\caption{Model size and training cost on CORD. Input: T text, L layout, I image. Params in millions; Mem.: peak
+GPU memory during training in GiB; s/step: seconds per optimizer step (bf16, effective batch 8); Docs/s: GPU
+inference on the 100 validation receipts. Ranges cover the three seeds.}
+\label{tab:modelcost}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Model & Input & Params & Mem. & s/step & Docs/s \\
+\midrule
+B2 XLM-R & T & 277.5 & 5.17 & 0.26 & 40--42 \\
+M2 LiLT & T+L & 130.2 & 2.44 & 0.44 & 39--42 \\
+M1 LayoutLMv3 & T+L+I & 125.9 & 2.37 & 0.62 & 21--24 \\
+\bottomrule
+\end{tabular}
+\end{table}
