@@ -46,6 +46,8 @@ class Trainer:
         self.tagger = load_tagger(init_from, device) if init_from else tagger.to(device)
         self.config = _merge(self.tagger.config, config or {})
         _reject_test_split(self.config)
+        if self.config.get("dataset") == "docbank" and metric_fn is None:
+            raise ValueError("DocBank requires an explicit word-level metric_fn; BIO entity F1 is unsuitable")
         for records in (train_records, val_records):
             _reject_test_split({"split": getattr(records, "split", None)})
             if not len(records):
@@ -152,21 +154,26 @@ class Trainer:
         for record in getattr(records, "metadata", records):
             _reject_test_split(record)
         self._start_run()
+        started = time.perf_counter()
         predicted = self.tagger.predict_batch(records, batch_size=self.options["batch_size"])
         gold = [r["labels"] for r in getattr(records, "metadata", records)]
         labels = [r["labels"] for r in predicted]
         if self.metric_fn:
-            score = float(self.metric_fn(gold, labels))
+            result = self.metric_fn(gold, labels)
+            metrics = dict(result) if isinstance(result, dict) else {"val_f1": float(result)}
+            if isinstance(result, dict):
+                metrics["eval_seconds"] = time.perf_counter() - started
         else:
             from seqeval.metrics import f1_score
             from seqeval.scheme import IOB2
-            score = float(f1_score(gold, labels, mode="strict", scheme=IOB2, zero_division=0))
+            metrics = {"val_f1": float(f1_score(gold, labels, mode="strict", scheme=IOB2, zero_division=0))}
+        score = float(metrics["val_f1"])
         if not math.isfinite(score):
             raise ValueError("Validation F1 must be finite")
         self.state["last_eval_step"] = self.state["global_step"]
         improved = score > self.state["best_metric"]
         self.state["patience_counter"] = 0 if improved else self.state["patience_counter"] + 1
-        self._log("eval", val_f1=score)
+        self._log("eval", **metrics)
         if improved:
             self.state["best_metric"] = score
             self.save_checkpoint("best")

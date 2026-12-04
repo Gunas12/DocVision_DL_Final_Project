@@ -1,0 +1,10 @@
+inherit: layoutlmv3.yaml
+dataset: docbank
+ablation:
+  use_layout: true
+  use_image: false
+training:
+  max_steps: 3000
+  eval_every_steps: 500
+  save_every_steps: 250
+  early_stopping_patience: 3
