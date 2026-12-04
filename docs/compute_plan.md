@@ -196,6 +196,7 @@ $env:PYTHONPATH = "src"
 | Run id | Train / val pages | Train / val windows | s / optimizer step | Eval time (s) | Peak GPU memory | Best val macro F1 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `docbank_seed13` | 9,994 / 1,000 | 37,080 / 5,131 | 0.232 | 52 | 2.36 GiB | 0.8111 (step 3000) |
+| `docbank_2ep/docbank_seed13` | 9,994 / 1,000 | 37,080 / 5,131 | 0.247 | 53 | 2.36 GiB | 0.8174 (step 4635) |
 
 Measured on 4 Dec 2026 with code `3ec3fe2`:
 
@@ -203,7 +204,7 @@ Measured on 4 Dec 2026 with code `3ec3fe2`:
   One epoch is 4,635 optimizer steps; the 3000-step budget covers 0.65 epoch.
 - The run used the whole budget and did not stop early. Validation macro F1 rose
   at every evaluation (0.281, 0.553, 0.577, 0.735, 0.797 and 0.811 at steps
-  500 to 3000), so a longer schedule should still help.
+  500 to 3000); the longer run below tests whether more steps help.
 - Fit wall time 17.2 min. Loading and windowing take about 1 min more before
   training (train 48 s, validation 8 s) and are repeated on resume.
 - Best checkpoint (step 3000): macro F1 0.8111, micro F1 (word accuracy) 0.9644.
@@ -223,6 +224,27 @@ Measured on 4 Dec 2026 with code `3ec3fe2`:
   reproduces macro F1 0.8111 exactly; 117 windows/s at batch 8, no window is
   truncated.
 
+Longer run (4 Dec 2026, code `b83ad49`): the same command with
+`--output_dir checkpoints\docbank_2ep --max_steps 9270` (two epochs) and
+`training.save_every_steps=500`; everything else is unchanged.
+
+- Early stopping ended it at step 6000 (1.3 epochs, 36.6 min fit wall time). The
+  best checkpoint is at step 4635, the end of the first epoch: macro F1 0.8174,
+  micro F1 0.9642, and 0.886 macro over the 12 classes without `date`.
+- Against the 3000-step run, macro F1 is 0.63 points higher but word accuracy
+  is the same (0.9642 vs 0.9644). Macro F1 moves by up to 0.13 between
+  consecutive evaluations (0.774, 0.660 and 0.794 at steps 2500, 3000 and 3500)
+  because `author` (1,737 validation words), `title` (610) and `date` (57) are
+  tiny. The gain is within this noise, so more steps do not clearly help; the
+  3000-step budget is enough for this subset.
+- Per class at step 4635 (change against the 3000-step run): author 0.839
+  (+0.043), footer 0.829 (+0.059), title 0.873 (+0.011), list 0.655 (-0.027),
+  table 0.808 (-0.015); every other class is within 0.01.
+- `docbank_2ep/docbank_seed13` is the DocBank result we report, because it has
+  the highest validation macro F1. Both runs use seed 13 only.
+- Reloading its `best/` reproduces macro F1 0.8174 exactly; 111 windows/s at
+  batch 8, no window is truncated.
+
 ## Budget for the remaining experiments (*estimate*)
 
 Based on 14-20 min per M1 run on this GPU:
@@ -232,7 +254,7 @@ Based on 14-20 min per M1 run on this GPU:
 | M1 ablations: no layout, no image, frozen lower layers (3 seeds each) | 9 | 2-3 h |
 | B2 XLM-R text-only baseline (3 seeds) | 3 | done: 29.7 min measured |
 | M2 LiLT (3 seeds) | 3 | done: 30.5 min measured |
-| DocBank (max_steps budget) | 1 | done: 17.2 min measured (3000 steps) |
+| DocBank (max_steps budget) | 2 | done: 17.2 min (3000 steps) + 36.6 min (early stop at 6000) measured |
 
 Use `training.save_every_steps=100` for new runs: it writes `last/` once per
 epoch instead of four times and lowers the chance of Windows file locks.
