@@ -59,6 +59,73 @@ class DecodeTests(unittest.TestCase):
         self.assertEqual(document.menu[0].unit_price.value, 3)
         self.assertEqual(document.total.value, 6)
 
+    def test_training_resume_and_checkpoint_inference(self):
+        try:
+            import numpy as np
+            from PIL import Image
+
+            from docvision.training.train_relation import run
+        except ImportError as e:
+            self.skipTest(str(e))
+        from unittest.mock import patch
+
+        from docvision.pipeline.infer import infer
+
+        words = ["Tea", "6", "Cake", "4", "10"]
+        boxes = [
+            [10, 0, 80, 20],
+            [90, 0, 150, 20],
+            [10, 100, 80, 120],
+            [90, 100, 150, 120],
+            [90, 200, 150, 220],
+        ]
+        labels = ["B-ITEM_NAME", "B-PRICE", "B-ITEM_NAME", "B-PRICE", "B-TOTAL"]
+        spans = decode(words, boxes, labels, [0.95] * 5)
+        vectors = np.array(boxes, dtype="float32") / 1000
+        doc = {
+            "gold": spans,
+            "pred": spans,
+            "b0": spans,
+            "groups": [spans[:2], spans[2:4]],
+            "hidden": vectors,
+        }
+        cfg = {
+            "seeds": [13, 42, 2024],
+            "epochs": 2,
+            "learning_rate": 0.1,
+            "negative_ratio": 3,
+            "link_thresholds": [0.3, 0.5, 0.7],
+            "review_thresholds": [0, 0.8, 1],
+        }
+
+        class OCR:
+            @property
+            def info(self):
+                return {"active": "fixture"}
+
+            def extract(self, image):
+                return words, boxes
+
+        def predictor(words, boxes, image, return_hidden=False):
+            self.assertTrue(return_hidden)
+            return {"labels": labels, "probs": [0.95] * 5, "hidden": vectors}
+
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            first = run([doc], [doc], cfg, root)
+            self.assertEqual(first["heuristic"]["relation"]["tp"], 2)
+            self.assertEqual(first["heuristic"]["relation"]["f1"], 1)
+            self.assertEqual(first, run([doc], [doc], cfg, root))
+            with patch.dict(
+                "os.environ",
+                {"DOCVISION_RELATION_HEAD": str(root / "seed-13/head.npz")},
+            ):
+                result = infer(
+                    Image.new("RGB", (64, 64)), predictor=predictor, ocr_engine=OCR()
+                )
+            self.assertEqual(result["total"]["value"], 10)
+            self.assertEqual(len(result["menu"]), 2)
+
     def test_swapped_prices_keep_sum_but_miss_both_links(self):
         try:
             from docvision.training.train_relation import evaluate
