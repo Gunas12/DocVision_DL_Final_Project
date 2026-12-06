@@ -1,6 +1,7 @@
 import unittest
 
 from docvision.postprocess.decode import decode, parse_amount
+from docvision.postprocess.grouping import group_items
 
 
 class DecodeTests(unittest.TestCase):
@@ -31,3 +32,25 @@ class DecodeTests(unittest.TestCase):
             ("Green Tea", [0, 0, 20, 10], 0.6),
         )
         self.assertEqual(spans[1].key, ("ITEM_NAME", (3,)))
+
+    def test_duplicate_fields_and_empty(self):
+        self.assertEqual(group_items([]), [])
+        spans = decode(
+            ["Tea", "5", "6"],
+            [[0, 0, 5, 10], [9, 0, 12, 10], [15, 0, 19, 10]],
+            ["B-ITEM_NAME", "B-PRICE", "B-PRICE"],
+            [1, 1, 1],
+        )
+        self.assertEqual(sorted(map(len, group_items(spans))), [1, 2])
+        with self.assertRaises(ValueError):
+            decode([], [], ["O"], [])
+
+    def test_row_cutoff_changes_marginal_link(self):
+        spans = decode(
+            ["Tea", "5"],
+            [[0, 0, 20, 10], [40, 8, 60, 18]],
+            ["B-ITEM_NAME", "B-PRICE"],
+            [1, 1],
+        )
+        self.assertEqual(len(group_items(spans, row_threshold=0.1)), 1)
+        self.assertEqual(len(group_items(spans, row_threshold=0.3)), 2)

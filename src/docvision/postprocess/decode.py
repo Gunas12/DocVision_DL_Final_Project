@@ -91,3 +91,18 @@ def assemble(spans, groups):
             if previous is None or span.field.confidence > previous.confidence:
                 setattr(document, attr, span.field)
     return document
+
+
+def structure(words, boxes, labels, probs, prediction=None):
+    from docvision.postprocess.grouping import group_items
+
+    spans = decode(words, boxes, labels, probs)
+    items = [s for s in spans if s.kind in LINE_ITEM_FIELDS]
+    prediction = prediction or {}
+    groups = group_items(
+        items,
+        prediction.get("hidden"),
+        prediction.get("relation_head"),
+        prediction.get("row_threshold", 0.3),
+    )
+    return assemble(spans, groups)
