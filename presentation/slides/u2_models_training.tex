@@ -1,9 +1,20 @@
 % Owner: user#2 - you write your own slides.
+% Figures: python presentation/figures/u2_make_figures.py <exported tagger runs>
 \begin{frame}{S5 Models and baselines}
-  % TODO: figure-driven, at most 30 words
+  \centering
+  \includegraphics[width=0.9\linewidth,height=0.55\textheight,keepaspectratio]{figures/u2_model_inputs.pdf}
+  \begin{itemize}\small
+    \item One interface: every tagger labels each word and returns its probabilities.
+    \item B2 asks how far text alone goes.
+    \item M1 vs M2: does the image add anything beyond layout?
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{S6 Training and compute}
-  % TODO: figure-driven, at most 30 words
+  \centering
+  \includegraphics[width=\linewidth,height=0.6\textheight,keepaspectratio]{figures/u2_training.pdf}
+  \begin{itemize}\small
+    \item Same recipe for all: AdamW, warm-up, effective batch 8, bf16, early stopping.
+    \item Every run resumable; peak memory at most 5.2 GiB on one RTX 5070 Ti.
+  \end{itemize}
 \end{frame}
-
