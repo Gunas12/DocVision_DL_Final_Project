@@ -65,6 +65,26 @@ class DecodeTests(unittest.TestCase):
             prediction, {"labels": ["O", "B-TAX", "O"], "probs": [0, 0.55, 0]}
         )
 
+    def test_relation_features_and_gradient(self):
+        try:
+            import numpy as np
+
+            from docvision.models.relation_head import RelationHead
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        spans = decode(
+            ["Tea", "5"],
+            [[0, 0, 20, 10], [30, 0, 50, 10]],
+            ["B-ITEM_NAME", "B-PRICE"],
+            [1, 1],
+        )
+        head = RelationHead(1)
+        x = head.features(spans, [[1], [2]], [(0, 1)])
+        np.testing.assert_allclose(x[0], [1, 2, 0.03, 0, 0.03, 0, 0.03, 0, 0.03, 0])
+        before = head.probabilities(x)[0]
+        head.step(x, np.ones(1), 0.1)
+        self.assertGreater(head.probabilities(x)[0], before)
+
     def test_row_cutoff_changes_marginal_link(self):
         spans = decode(
             ["Tea", "5"],
