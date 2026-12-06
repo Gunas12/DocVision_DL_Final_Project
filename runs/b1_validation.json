@@ -1,0 +1,461 @@
+{
+  "model": "B1 BiLSTM-CRF",
+  "split": "official CORD validation",
+  "best_checkpoint_rule": "highest micro entity F1; earliest on tie",
+  "aggregation": "mean and sample standard deviation across three seeds",
+  "training_environment": {
+    "python": "3.12.16",
+    "torch": "2.6.0+cpu",
+    "pytorch-crf": "0.7.2",
+    "mlflow_tracking_client": "3.18.0",
+    "device": "CPU",
+    "OMP_NUM_THREADS": 1
+  },
+  "runs": [
+    {
+      "seed": 13,
+      "run_id": "3f69b3db39de4c47810eae13814bea41",
+      "logged_parameters": {
+        "model": "B1",
+        "b1_source_sha256": "57eebb5764e3f8f53c8d93293a970408eab152c9fe8dc09d7037a87d17a2dbb0",
+        "config": "{\"seed\": 13, \"embedding_dim\": 64, \"hidden_size\": 64, \"batch_size\": 16, \"epochs\": 10, \"lr\": 0.003, \"tracking\": {\"experiment_name\": \"docvision\"}}",
+        "seed": "13",
+        "device": "cpu",
+        "git_commit": "b2d357dc97988d8ba688b7b34881aef4a1cb7a1d",
+        "manifest_sha256": "3a84af48afe65cb853cadda8f873a59a0020d74fd691633d0c0d5b5333ba9e95",
+        "train_receipts": "800",
+        "validation_receipts": "100"
+      },
+      "best_epoch": 10,
+      "best_step": 500,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 934,
+          "correct": 860,
+          "precision": 0.9207708779443254,
+          "recall": 0.9217577706323687,
+          "f1": 0.9212640599892876
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 4,
+            "correct": 4,
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 228,
+            "correct": 199,
+            "precision": 0.8728070175438597,
+            "recall": 0.8963963963963963,
+            "f1": 0.8844444444444445
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 227,
+            "correct": 208,
+            "precision": 0.9162995594713657,
+            "recall": 0.9454545454545454,
+            "f1": 0.930648769574944
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 207,
+            "correct": 197,
+            "precision": 0.9516908212560387,
+            "recall": 0.9380952380952381,
+            "f1": 0.9448441247002398
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 8,
+            "correct": 8,
+            "precision": 1.0,
+            "recall": 0.6153846153846154,
+            "f1": 0.7619047619047619
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 63,
+            "correct": 60,
+            "precision": 0.9523809523809523,
+            "recall": 0.8955223880597015,
+            "f1": 0.9230769230769231
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 44,
+            "precision": 0.9361702127659575,
+            "recall": 0.9361702127659575,
+            "f1": 0.9361702127659575
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 100,
+            "correct": 94,
+            "precision": 0.94,
+            "recall": 0.9591836734693877,
+            "f1": 0.9494949494949495
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 50,
+            "correct": 46,
+            "precision": 0.92,
+            "recall": 0.92,
+            "f1": 0.92
+          }
+        },
+        "document_tag_exact_match": 0.65
+      },
+      "best_checkpoint_sha256": "3e73352d2bb3c412d676335093c77b877292cd0090aeabb5aec5021fd6b588a6",
+      "f1_history": [
+        {
+          "step": 50,
+          "f1": 0.6733137829912024
+        },
+        {
+          "step": 100,
+          "f1": 0.827433628318584
+        },
+        {
+          "step": 150,
+          "f1": 0.8841530054644808
+        },
+        {
+          "step": 200,
+          "f1": 0.8920940170940171
+        },
+        {
+          "step": 250,
+          "f1": 0.9029490616621983
+        },
+        {
+          "step": 300,
+          "f1": 0.9113513513513514
+        },
+        {
+          "step": 350,
+          "f1": 0.9102702702702703
+        },
+        {
+          "step": 400,
+          "f1": 0.9195524773574854
+        },
+        {
+          "step": 450,
+          "f1": 0.9200863930885529
+        },
+        {
+          "step": 500,
+          "f1": 0.9212640599892876
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "run_id": "7b117314763348a5a11289adb7934524",
+      "logged_parameters": {
+        "model": "B1",
+        "b1_source_sha256": "57eebb5764e3f8f53c8d93293a970408eab152c9fe8dc09d7037a87d17a2dbb0",
+        "config": "{\"seed\": 42, \"embedding_dim\": 64, \"hidden_size\": 64, \"batch_size\": 16, \"epochs\": 10, \"lr\": 0.003, \"tracking\": {\"experiment_name\": \"docvision\"}}",
+        "seed": "42",
+        "device": "cpu",
+        "git_commit": "b2d357dc97988d8ba688b7b34881aef4a1cb7a1d",
+        "manifest_sha256": "3a84af48afe65cb853cadda8f873a59a0020d74fd691633d0c0d5b5333ba9e95",
+        "train_receipts": "800",
+        "validation_receipts": "100"
+      },
+      "best_epoch": 10,
+      "best_step": 500,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 910,
+          "correct": 851,
+          "precision": 0.9351648351648352,
+          "recall": 0.9121114683815649,
+          "f1": 0.9234943027672273
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 5,
+            "correct": 4,
+            "precision": 0.8,
+            "recall": 0.6666666666666666,
+            "f1": 0.7272727272727273
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 216,
+            "correct": 195,
+            "precision": 0.9027777777777778,
+            "recall": 0.8783783783783784,
+            "f1": 0.8904109589041096
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 222,
+            "correct": 206,
+            "precision": 0.9279279279279279,
+            "recall": 0.9363636363636364,
+            "f1": 0.9321266968325792
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 198,
+            "correct": 194,
+            "precision": 0.9797979797979798,
+            "recall": 0.9238095238095239,
+            "f1": 0.9509803921568627
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 9,
+            "correct": 8,
+            "precision": 0.8888888888888888,
+            "recall": 0.6153846153846154,
+            "f1": 0.7272727272727273
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 65,
+            "correct": 62,
+            "precision": 0.9538461538461539,
+            "recall": 0.9253731343283582,
+            "f1": 0.9393939393939394
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 44,
+            "precision": 0.9361702127659575,
+            "recall": 0.9361702127659575,
+            "f1": 0.9361702127659575
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 98,
+            "correct": 95,
+            "precision": 0.9693877551020408,
+            "recall": 0.9693877551020408,
+            "f1": 0.9693877551020408
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 50,
+            "correct": 43,
+            "precision": 0.86,
+            "recall": 0.86,
+            "f1": 0.86
+          }
+        },
+        "document_tag_exact_match": 0.65
+      },
+      "best_checkpoint_sha256": "78f4dc78735ea17c88693e37ea897d12b9a620598144a8861c8cb4a4cca4a363",
+      "f1_history": [
+        {
+          "step": 50,
+          "f1": 0.6890848952590959
+        },
+        {
+          "step": 100,
+          "f1": 0.8311546840958606
+        },
+        {
+          "step": 150,
+          "f1": 0.868464501926252
+        },
+        {
+          "step": 200,
+          "f1": 0.8769230769230769
+        },
+        {
+          "step": 250,
+          "f1": 0.8971861471861472
+        },
+        {
+          "step": 300,
+          "f1": 0.9050461204557786
+        },
+        {
+          "step": 350,
+          "f1": 0.911991199119912
+        },
+        {
+          "step": 400,
+          "f1": 0.9202185792349726
+        },
+        {
+          "step": 450,
+          "f1": 0.9134458356015243
+        },
+        {
+          "step": 500,
+          "f1": 0.9234943027672273
+        }
+      ]
+    },
+    {
+      "seed": 2024,
+      "run_id": "485b25e7176846a198229ed1c3e779fe",
+      "logged_parameters": {
+        "model": "B1",
+        "b1_source_sha256": "57eebb5764e3f8f53c8d93293a970408eab152c9fe8dc09d7037a87d17a2dbb0",
+        "config": "{\"seed\": 2024, \"embedding_dim\": 64, \"hidden_size\": 64, \"batch_size\": 16, \"epochs\": 10, \"lr\": 0.003, \"tracking\": {\"experiment_name\": \"docvision\"}}",
+        "seed": "2024",
+        "device": "cpu",
+        "git_commit": "b2d357dc97988d8ba688b7b34881aef4a1cb7a1d",
+        "manifest_sha256": "3a84af48afe65cb853cadda8f873a59a0020d74fd691633d0c0d5b5333ba9e95",
+        "train_receipts": "800",
+        "validation_receipts": "100"
+      },
+      "best_epoch": 8,
+      "best_step": 400,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 886,
+          "correct": 818,
+          "precision": 0.9232505643340858,
+          "recall": 0.8767416934619507,
+          "f1": 0.8993952721275426
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 4,
+            "correct": 4,
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 204,
+            "correct": 183,
+            "precision": 0.8970588235294118,
+            "recall": 0.8243243243243243,
+            "f1": 0.8591549295774648
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 203,
+            "correct": 192,
+            "precision": 0.9458128078817734,
+            "recall": 0.8727272727272727,
+            "f1": 0.9078014184397163
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 194,
+            "correct": 191,
+            "precision": 0.9845360824742269,
+            "recall": 0.9095238095238095,
+            "f1": 0.9455445544554455
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 9,
+            "correct": 8,
+            "precision": 0.8888888888888888,
+            "recall": 0.6153846153846154,
+            "f1": 0.7272727272727273
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 71,
+            "correct": 61,
+            "precision": 0.8591549295774648,
+            "recall": 0.9104477611940298,
+            "f1": 0.8840579710144928
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 55,
+            "correct": 44,
+            "precision": 0.8,
+            "recall": 0.9361702127659575,
+            "f1": 0.8627450980392157
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 99,
+            "correct": 92,
+            "precision": 0.9292929292929293,
+            "recall": 0.9387755102040817,
+            "f1": 0.934010152284264
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 47,
+            "correct": 43,
+            "precision": 0.9148936170212766,
+            "recall": 0.86,
+            "f1": 0.8865979381443299
+          }
+        },
+        "document_tag_exact_match": 0.65
+      },
+      "best_checkpoint_sha256": "bdffc34af396518c18fd0e637f9973c6a7f80cf1d6974a31f93ba2439b92f192",
+      "f1_history": [
+        {
+          "step": 50,
+          "f1": 0.6542792792792793
+        },
+        {
+          "step": 100,
+          "f1": 0.8027426160337553
+        },
+        {
+          "step": 150,
+          "f1": 0.8577728776185226
+        },
+        {
+          "step": 200,
+          "f1": 0.8781558726673985
+        },
+        {
+          "step": 250,
+          "f1": 0.8652561247216035
+        },
+        {
+          "step": 300,
+          "f1": 0.8795113825652415
+        },
+        {
+          "step": 350,
+          "f1": 0.8699602498580352
+        },
+        {
+          "step": 400,
+          "f1": 0.8993952721275426
+        },
+        {
+          "step": 450,
+          "f1": 0.8989010989010989
+        },
+        {
+          "step": 500,
+          "f1": 0.8978700163844894
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "field_f1": {
+      "mean": 0.9147178782946859,
+      "sample_std": 0.013316538233609026
+    },
+    "document_tag_exact_match": {
+      "mean": 0.65,
+      "sample_std": 0.0
+    }
+  }
+}
