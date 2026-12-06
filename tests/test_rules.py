@@ -1,5 +1,6 @@
 import unittest
 
+from docvision.validation.confidence import ece, scores
 from docvision.validation.rules import validate
 
 
@@ -59,4 +60,21 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(
             validate(doc, 0.81, {"arithmetic": False})["review_flags"][0]["kind"],
             "low_confidence",
+        )
+
+    def test_metrics_examples(self):
+        result = scores(6, 2, 4)
+        self.assertEqual(result["precision"], 0.75)
+        self.assertEqual(result["recall"], 0.6)
+        self.assertAlmostEqual(result["f1"], 2 / 3)
+        self.assertIsNone(scores(0, 0, 0)["f1"])
+        self.assertAlmostEqual(ece([(0.8, True)] * 3 + [(0.8, False)]), 0.05)
+
+    def test_ece_bin_weighting_and_cutoff_ties(self):
+        from docvision.validation.confidence import select_review_cutoff
+
+        self.assertIsNone(ece([]))
+        self.assertAlmostEqual(ece([(0, True), (1, True), (1, True)]), 1 / 3)
+        self.assertEqual(
+            select_review_cutoff({0.8: scores(1, 1, 0), 0.5: scores(1, 0, 1)}), 0.5
         )
