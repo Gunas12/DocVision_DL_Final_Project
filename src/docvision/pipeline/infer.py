@@ -153,9 +153,16 @@ def _prediction(
     model_name: str | None,
 ) -> dict[str, Any]:
     predictor = predictor or _configured_predictor(model_name)
+    relation_path = os.environ.get("DOCVISION_RELATION_HEAD")
     if predictor is None:
-        return _fallback_prediction(words, boxes)
-    result = predictor(words=words, boxes=boxes, image=image)
+        from docvision.models.rule_baseline import predict
+        predictor = predict
+    kwargs = {"words": words, "boxes": boxes, "image": image}
+    if relation_path:
+        if "return_hidden" not in inspect.signature(predictor).parameters:
+            raise ValueError("Configure the trained token tagger paired with the relation head.")
+        kwargs["return_hidden"] = True
+    result = predictor(**kwargs)
     if isinstance(result, dict):
         labels = result.get("labels")
         confidences = result.get("probs", result.get("confidences"))
@@ -165,7 +172,16 @@ def _prediction(
         raise ValueError("The token predictor must return one label per OCR word.")
     if not isinstance(confidences, (list, tuple)) or len(confidences) != len(words):
         raise ValueError("The token predictor must return one confidence per OCR word.")
-    return {"labels": labels, "probs": [float(value) for value in confidences]}
+    output = {"labels": labels, "probs": [float(value) for value in confidences]}
+    if not relation_path and "DOCVISION_ROW_THRESHOLD" in os.environ:
+        threshold = float(os.environ["DOCVISION_ROW_THRESHOLD"])
+        if not 0 <= threshold <= 1:
+            raise ValueError("DOCVISION_ROW_THRESHOLD must be between zero and one")
+        output["row_threshold"] = threshold
+    if relation_path:
+        from docvision.models.relation_head import load_head
+        output.update(hidden=result["hidden"], relation_head=load_head(relation_path))
+    return output
 
 
 def _span_field(
@@ -404,10 +420,12 @@ def infer(
     ocr_engine: OCREngine | None = None,
     predictor: Callable[..., Any] | None = None,
     model_name: str | None = None,
-    confidence_threshold: float = 0.8,
+    confidence_threshold: float | None = None,
     validation_options: dict[str, bool] | None = None,
 ) -> dict[str, Any]:
     """Extract a schema-compatible document and include OCR provenance."""
+    if confidence_threshold is None:
+        confidence_threshold = float(os.environ.get("DOCVISION_REVIEW_TAU", "0.8"))
     if not 0 <= confidence_threshold <= 1:
         raise ValueError("confidence_threshold must be between 0 and 1.")
     if model_name is not None:
