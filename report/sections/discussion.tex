@@ -1,2 +1,59 @@
 % Owner: user#2 - Discussion and limitations
-% Write only your own section. Keep claims backed by a table or figure.
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+The numbers in this section are validation scores, averaged over seeds 13, 42 and 2024 unless stated otherwise.
+They explain the behaviour of the taggers; the test scores are computed once from the frozen models.
+
+\subsection{What layout and image add}
+Layout helps a text model. M2 (text and layout) reaches an entity F1 of 0.9731 against 0.9639 for the text-only
+B2, and every M2 seed scores above every B2 seed. B2 loses most on subtotal (0.952 against 0.978 for M1), service
+charge (0.792 against 0.830) and unit price (0.898 against 0.922), while quantities and item prices are recognised
+equally well from text alone (0.991 against 0.989 and 0.973 against 0.975). These amounts look alike as text, so
+the position of a word on the receipt is the likely extra cue. B2 and M2 also differ in their backbone
+(multilingual XLM-R against English RoBERTa), so this comparison alone does not isolate layout; the ablations of M1
+change one signal at a time within one model.
+
+The image gives no measurable gain on CORD. M1 (0.9718) and M2 (0.9731) are not separated: the same-seed
+differences change sign ($+0.26$, $+0.37$ and $-0.25$ points), and the per-field differences go both ways (price
+0.989 for M2 against 0.975 for M1, but subtotal 0.958 against 0.978 and tax 0.940 against 0.954). M1 also varies
+more across seeds (standard deviation 0.36 against 0.04 points). The image is not free: M1 needs 0.62~s per
+optimizer step against 0.44~s and processes about half as many receipts per second
+(Table~\ref{tab:modelcost}). On this data M2 is therefore the better trade-off for the product.
+
+\subsection{Error patterns}
+The validation split contains 933 entities, so one entity moves the overall F1 by about 0.1 points, and
+differences below the seed spread of M1 (0.36 points) should not be read as real. Rare fields are even less
+stable: with 13 service-charge and 6 discount entities, one missed entity changes the recall of the field by 8
+and 17 points.
+
+Unit price is the clearest systematic error. Its F1 is 0.922 for every seed of M1 and M2, so both layout models
+miss the same few of the 50 unit-price entities whatever the initialisation. Such errors cannot be removed by
+averaging seeds, but the arithmetic check that quantity times unit price equals the line price can flag them for
+review.
+
+On DocBank, M1 labels 96.4\% of the validation words correctly, but its macro F1 is only 0.817 because the small
+classes weigh as much as the large ones. The class \emph{date} has 57 of the 884,176 validation words and is
+never predicted, so its F1 is zero; without it the macro F1 over the other 12 classes is 0.886. \emph{List}
+(0.655) and \emph{table} (0.808) are the weakest of the remaining classes. A second epoch did not clearly help: it
+raised the macro F1 by 0.63 points while word accuracy stayed the same, and macro F1 moved by up to 13 points
+between consecutive evaluations. Class weighting or oversampling of rare classes is the obvious next step; we did
+not try it.
+
+\subsection{Limitations}
+\textbf{No hyperparameter search.} All taggers share one recipe (Section~\ref{sec:model}), which may suit one
+family better than another; a per-model learning-rate search could change the order of close models.
+
+\textbf{Small validation split.} The best epoch, and the best of three seeds when one checkpoint is handed to the
+pipeline, are chosen on the same 100 receipts that score them, so these validation scores are optimistic. Only
+the test scores are free of this selection.
+
+\textbf{Ground-truth words.} The taggers are trained and selected on the annotated CORD words and boxes. In the
+product the words come from OCR, whose errors the taggers never saw in training; their effect is measured
+separately in the robustness evaluation.
+
+\textbf{DocBank scope.} The DocBank result uses one seed, a 10,000-page training subset and no page images, and
+its word-level metric is not comparable with the area-based metric of the DocBank paper.
+
+\textbf{Licence.} The LayoutLMv3 weights are released for non-commercial use only, while the LiLT checkpoint of M2
+is MIT-licensed. Together with its speed, this makes M2 the practical choice for a commercial product.
