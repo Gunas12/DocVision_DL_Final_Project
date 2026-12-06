@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from docvision.models.rule_baseline import predict
 from docvision.postprocess.decode import decode, parse_amount, structure
@@ -57,6 +59,42 @@ class DecodeTests(unittest.TestCase):
         self.assertEqual(document.menu[0].unit_price.value, 3)
         self.assertEqual(document.total.value, 6)
 
+    def test_swapped_prices_keep_sum_but_miss_both_links(self):
+        try:
+            from docvision.training.train_relation import evaluate
+        except ImportError as e:
+            self.skipTest(str(e))
+        words = ["Tea", "6", "Cake", "4", "10", "10"]
+        # Price boxes are vertically displaced. Typed word spans are still correct.
+        boxes = [
+            [0, 0, 15, 10],
+            [20, 50, 35, 60],
+            [0, 50, 15, 60],
+            [20, 0, 35, 10],
+            [20, 80, 35, 90],
+            [20, 95, 35, 105],
+        ]
+        labels = [
+            "B-ITEM_NAME",
+            "B-PRICE",
+            "B-ITEM_NAME",
+            "B-PRICE",
+            "B-SUBTOTAL",
+            "B-TOTAL",
+        ]
+        spans = decode(words, boxes, labels, [0.99] * 6)
+        doc = {
+            "gold": spans,
+            "pred": spans,
+            "hidden": None,
+            "groups": [spans[:2], spans[2:4]],
+        }
+        metrics = evaluate([doc], taus=[0.8])
+        self.assertEqual(metrics["field"]["f1"], 1)
+        self.assertEqual(metrics["relation"]["fp"], 2)
+        self.assertEqual(metrics["relation"]["fn"], 2)
+        self.assertEqual(metrics["flags"]["fn"], 1)
+
     def test_rule_predictor_keywords_and_background(self):
         prediction = predict(
             ["TAX", "100", "..."], [[0, 0, 20, 10], [50, 0, 80, 10], [0, 50, 20, 60]]
@@ -84,6 +122,36 @@ class DecodeTests(unittest.TestCase):
         before = head.probabilities(x)[0]
         head.step(x, np.ones(1), 0.1)
         self.assertGreater(head.probabilities(x)[0], before)
+
+    def test_groups_links_and_portable_resume_identity(self):
+        try:
+            from docvision.training.train_relation import (
+                gold_groups,
+                links,
+                run_identity,
+            )
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        spans = decode(
+            ["Tea", "5"],
+            [[0, 0, 20, 10], [30, 0, 50, 10]],
+            ["B-ITEM_NAME", "B-PRICE"],
+            [1, 1],
+        )
+        self.assertEqual(len(links(gold_groups(spans, [7, 7]))), 1)
+        self.assertFalse(links(gold_groups(spans, [-1, 7])))
+        with TemporaryDirectory() as folder:
+            paths = [Path(folder) / k for k in ("machine1", "machine2")]
+            for p in paths:
+                p.mkdir()
+                (p / "model.safetensors").write_bytes(b"unit-test")
+            self.assertEqual(
+                run_identity(paths[0], {}, {}), run_identity(paths[1], {}, {})
+            )
+            (paths[1] / "model.safetensors").write_bytes(b"different")
+            self.assertNotEqual(
+                run_identity(paths[0], {}, {}), run_identity(paths[1], {}, {})
+            )
 
     def test_row_cutoff_changes_marginal_link(self):
         spans = decode(
