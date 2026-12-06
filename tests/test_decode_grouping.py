@@ -1,6 +1,7 @@
 import unittest
 
-from docvision.postprocess.decode import decode, parse_amount
+from docvision.models.rule_baseline import predict
+from docvision.postprocess.decode import decode, parse_amount, structure
 from docvision.postprocess.grouping import group_items
 
 
@@ -44,6 +45,25 @@ class DecodeTests(unittest.TestCase):
         self.assertEqual(sorted(map(len, group_items(spans))), [1, 2])
         with self.assertRaises(ValueError):
             decode([], [], ["O"], [])
+
+    def test_baseline_and_structure(self):
+        words = ["Green", "Tea", "2", "3.00", "6.00", "Total", "6.00"]
+        boxes = [
+            [i * 80, 10 if i < 5 else 100, i * 80 + 75, 30 if i < 5 else 120]
+            for i in range(7)
+        ]
+        document = structure(words, boxes, **predict(words, boxes))
+        self.assertEqual(document.menu[0].name.text, "Green Tea")
+        self.assertEqual(document.menu[0].unit_price.value, 3)
+        self.assertEqual(document.total.value, 6)
+
+    def test_rule_predictor_keywords_and_background(self):
+        prediction = predict(
+            ["TAX", "100", "..."], [[0, 0, 20, 10], [50, 0, 80, 10], [0, 50, 20, 60]]
+        )
+        self.assertEqual(
+            prediction, {"labels": ["O", "B-TAX", "O"], "probs": [0, 0.55, 0]}
+        )
 
     def test_row_cutoff_changes_marginal_link(self):
         spans = decode(
