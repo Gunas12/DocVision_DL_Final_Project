@@ -1,2 +1,55 @@
 % Owner: user#5 - System: OCR, API, UI, review loop
-% Write only your own section. Keep claims backed by a table or figure.
+\section{Extraction and Human Review}
+\label{sec:system}
+
+\subsection{From page image to fields}
+The OCR engine returns recognized text and one box per OCR token. It scales
+horizontal coordinates by page width and vertical coordinates by page height,
+rounding and clipping each coordinate to $[0,1000]$. This preserves relative
+positions across scan resolutions. A configured tagger predicts a BIO label and
+confidence per word. Without a configured model, the pipeline uses the B0 rule
+tagger. The structure module decodes spans and groups them into line items by
+row geometry or, when configured, a learned relation head. Validation adds
+field-specific flags and a document-level review decision to the resulting JSON.
+
+\subsection{API and review interface}
+FastAPI provides two POST endpoints. \texttt{POST /extract} accepts an image
+and returns the fields, flags, OCR words and boxes, model information, and a
+SHA-256 hash of the upload. \texttt{POST /correct} takes that hash together
+with the original prediction and the corrected document, appends a feedback
+record, and returns its identifier.
+
+Streamlit calls the same inference and storage functions directly. The
+\emph{Upload \& Queue} screen processes images and queues PDF uploads by page.
+In \emph{Review}, the operator checks a flagged value against its highlighted
+location and can approve the document, save edits, or skip it
+(Fig.~\ref{fig:u5-review}). The \emph{Dashboard} shows queue latency and counts
+of corrected fields and lets the operator export feedback or preview retraining.
+
+\begin{figure}[t]
+  \centering
+  \IfFileExists{figures/review_screen.png}{%
+    \includegraphics[width=\columnwidth]{figures/review_screen.png}
+    \caption{Review screen with field boxes beside editable receipt values.}%
+  }{%
+    \begin{tabular}{@{}ll@{}}
+      \toprule
+      \textbf{Source page} & \textbf{Review controls} \\
+      \midrule
+      Highlighted item row & Edit name, quantity, or price \\
+      Highlighted total & Inspect confidence and flags \\
+      \bottomrule
+    \end{tabular}
+    \caption{Schematic of the two panels in the Review screen.}%
+  }
+  \label{fig:u5-review}
+\end{figure}
+
+\subsection{Learning from corrections}
+Each saved edit appends one JSON Lines (JSONL) record containing the image
+hash, prediction, correction, timestamp, and record identifier. The fine-tuning
+routine matches corrected field text to contiguous OCR words and assigns BIO
+labels to matching spans. A preview reports how many records yield training
+examples. A training run requires a configured checkpoint and at least two
+aligned examples. It holds out the last example for validation and saves
+training state so an interrupted run can resume.
