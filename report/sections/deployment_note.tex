@@ -1,2 +1,29 @@
 % Owner: user#5 - Deployment note
-% Write only your own section. Keep claims backed by a table or figure.
+\section{CPU Deployment}
+\label{sec:deployment}
+
+The Docker Compose configuration defines two services from one Python~3.11
+image with CPU PyTorch. FastAPI serves extraction and correction requests on
+port~8000, and Streamlit serves the review interface on port~8501. The API
+mounts the trained checkpoint read-only and writes corrections to a host
+directory. Because Streamlit runs inference in its own process, a two-service
+deployment needs the checkpoint and a shared feedback directory mounted in
+the UI container as well. The current Compose file supplies both mounts to
+the API only. Checkpoint inference also requires the Transformers package,
+which the demo requirements do not declare.
+
+% Source: docs/compute_plan.md, M1 LayoutLMv3-base on CORD.
+The M1 LayoutLMv3 tagger has 125.9 million parameters. Its model-only
+checkpoint occupies 0.48~GB on disk. A checkpoint with optimizer state takes
+1.44~GB and is needed to resume training. On 100 CORD validation receipts
+with annotated words and boxes, M1 reached a strict entity F1 of
+$0.9718 \pm 0.0036$ across three seeds. This measures extraction from
+annotated inputs. The deployed pipeline also incurs OCR errors and OCR time.
+
+% TODO(u5): update from final runs/results.md
+% Insert CPU end-to-end p50/p95 latency, peak process RAM, held-out field F1,
+% and review effort when the team publishes the corresponding measurements.
+The dashboard times inference per page and reports the median and 95th
+percentile for the current queue. Benchmark values for CPU p50/p95 latency,
+peak process RAM, held-out field F1, and comparative review effort are
+pending.

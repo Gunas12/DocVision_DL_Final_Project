@@ -1,2 +1,29 @@
 % Owner: user#5 - Introduction
-% Write only your own section. Keep claims backed by a table or figure.
+\section{Introduction}
+\label{sec:introduction}
+
+An accounting operator entering a receipt or invoice must decide which amount
+belongs to each item and whether the amounts reconcile with the printed total.
+Two prices can both be transcribed correctly and still be assigned to the
+wrong rows. The page layout helps resolve that ambiguity. An operator also
+needs the original text and its location to investigate a discrepancy before
+accepting the record.
+
+DocVision addresses this task for receipts using the CORD
+dataset~\cite{park2019cord}. On 100 validation receipts, the text-only
+BiLSTM--CRF baseline reaches a mean field F1 of $0.9147 \pm 0.0133$ across
+three seeds. In each run, 65 of the 100 receipts have every word tagged
+correctly. A single missed price can leave a receipt incomplete even when
+the other fields are correct.
+% Source: runs/results.md, B1 validation. The spread is the sample standard deviation.
+
+The system makes three contributions.
+\begin{itemize}
+  \item We compare text-only and layout-aware word taggers on a common field
+  schema and recover line items by linking the predicted fields.
+  \item We combine field confidence with format and arithmetic checks to flag
+  receipts for review, including cases in which the line prices disagree with
+  the subtotal.
+  \item We provide an interface for correcting fields beside the source image
+  and a resumable training procedure that uses corrections aligned to OCR words.
+\end{itemize}
