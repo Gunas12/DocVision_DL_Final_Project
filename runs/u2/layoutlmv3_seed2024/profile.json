@@ -1,0 +1,94 @@
+{
+  "parameter_count": 125932179,
+  "timing_scope": "current fit; steps include collation; wall time includes validation and saves",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Ti",
+  "torch_version": "2.15.0+cu132",
+  "cuda_version": "13.2",
+  "device": "cuda",
+  "precision": "bf16",
+  "peak_gpu_memory_bytes": 2543144960,
+  "start_global_step": 175,
+  "end_global_step": 1600,
+  "optimizer_steps": 1425,
+  "mean_seconds_per_optimizer_step": 0.6829354119297881,
+  "epoch_seconds": [
+    {
+      "epoch": 1,
+      "seconds": 27.455205400001432,
+      "complete": false
+    },
+    {
+      "epoch": 2,
+      "seconds": 81.1326611000004,
+      "complete": true
+    },
+    {
+      "epoch": 3,
+      "seconds": 80.7114247999998,
+      "complete": true
+    },
+    {
+      "epoch": 4,
+      "seconds": 80.56421880000198,
+      "complete": true
+    },
+    {
+      "epoch": 5,
+      "seconds": 83.75941329999841,
+      "complete": true
+    },
+    {
+      "epoch": 6,
+      "seconds": 83.78945530000055,
+      "complete": true
+    },
+    {
+      "epoch": 7,
+      "seconds": 83.28386870000031,
+      "complete": true
+    },
+    {
+      "epoch": 8,
+      "seconds": 82.89130220000152,
+      "complete": true
+    },
+    {
+      "epoch": 9,
+      "seconds": 80.3731689999986,
+      "complete": true
+    },
+    {
+      "epoch": 10,
+      "seconds": 81.63925870000094,
+      "complete": true
+    },
+    {
+      "epoch": 11,
+      "seconds": 80.62419729999965,
+      "complete": true
+    },
+    {
+      "epoch": 12,
+      "seconds": 81.4127318000028,
+      "complete": true
+    },
+    {
+      "epoch": 13,
+      "seconds": 80.53338879999865,
+      "complete": true
+    },
+    {
+      "epoch": 14,
+      "seconds": 81.31186850000086,
+      "complete": true
+    },
+    {
+      "epoch": 15,
+      "seconds": 82.89044289999947,
+      "complete": true
+    }
+  ],
+  "samples_seen": 11400,
+  "samples_per_second": 9.723867778339704,
+  "elapsed_seconds": 1172.3729960000019
+}

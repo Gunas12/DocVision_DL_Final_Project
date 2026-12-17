@@ -8,9 +8,9 @@ Owner: user#4. Validation numbers until the agreed test day; every row links to 
 |---|---|---|---|---|---|---|
 | B0 Rule baseline | | | - | | | |
 | B1 BiLSTM-CRF | 0.9147 ± 0.0133 | 0.6500 ± 0.0000 | - | | | [3 runs](b1_validation.json) |
-| B2 XLM-R (text only) | | | - | | | |
-| M1 LayoutLMv3-base | | | - | | | |
-| M2 LiLT | | | - | | | |
+| B2 XLM-R (text only) | 0.9639 ± 0.0033 | 0.7900 ± 0.0173 | - | | | [3 runs](b2_validation.json) |
+| M1 LayoutLMv3-base | 0.9718 ± 0.0036 | 0.8233 ± 0.0153 | - | | | [3 runs](m1_validation.json) |
+| M2 LiLT | 0.9731 ± 0.0004 | 0.7967 ± 0.0208 | - | | | [3 runs](m2_validation.json) |
 | M1 + relation + validation | | | | | | |
 | M1 + relation + validation + retrain on corrections | | | | | | |
 
@@ -35,3 +35,5 @@ To reproduce on CPU, use the project environment and prepared CORD data. From th
 ```bash
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=src python -m docvision.training.train_baseline_crf --seed 13
 ```
+
+B2, M1 and M2 report the same statistics on the same 100 validation receipts and seeds. Each seed used its best validation-F1 checkpoint (evaluation once per epoch, early stopping with patience 3); the JSON files re-score that checkpoint with `evaluation/metrics.field_scores`, and the micro F1 equals the logged value. Training logs of all user#2 runs are in [u2/](u2/README.md); commands, GPU memory and speed are in `docs/compute_plan.md`.

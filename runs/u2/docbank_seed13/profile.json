@@ -1,0 +1,24 @@
+{
+  "parameter_count": 125181837,
+  "timing_scope": "current fit; steps include collation; wall time includes validation and saves",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Ti",
+  "torch_version": "2.15.0+cu132",
+  "cuda_version": "13.2",
+  "device": "cuda",
+  "precision": "bf16",
+  "peak_gpu_memory_bytes": 2536089600,
+  "start_global_step": 0,
+  "end_global_step": 3000,
+  "optimizer_steps": 3000,
+  "mean_seconds_per_optimizer_step": 0.2324679876333318,
+  "epoch_seconds": [
+    {
+      "epoch": 0,
+      "seconds": 1034.1431937000007,
+      "complete": false
+    }
+  ],
+  "samples_seen": 24000,
+  "samples_per_second": 23.20759821174896,
+  "elapsed_seconds": 1034.1440670000002
+}
