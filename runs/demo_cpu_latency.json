@@ -1,0 +1,72 @@
+{
+  "scope": "Warm UI infer() call from JPEG bytes through OCR, tagging, grouping and validation",
+  "excludes": "startup, browser rendering, upload and human review",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "os": "Linux",
+  "torch_threads": 1,
+  "versions": {
+    "torch": "2.16.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "transformers": "5.24.1",
+    "easyocr": "1.7.2"
+  },
+  "base_weights_id": "f42ba222cf223f5f5b332f6111f2699dde627740256e59b0aab4656b13c0ad36",
+  "head_sha256": "b8dd9f8ca17cdced0ab1ec88c37f086b26747a3a81962bff68ed6620be712631",
+  "review_tau": 0.65,
+  "warmup_calls": 1,
+  "calls": [
+    {
+      "file": "cord_val_0.jpg",
+      "ms": 15392.164416,
+      "words": 15
+    },
+    {
+      "file": "cord_val_1.jpg",
+      "ms": 22996.514926,
+      "words": 19
+    },
+    {
+      "file": "cord_val_2.jpg",
+      "ms": 5678.228853,
+      "words": 21
+    },
+    {
+      "file": "cord_val_3.jpg",
+      "ms": 50140.095446,
+      "words": 21
+    },
+    {
+      "file": "cord_val_4.jpg",
+      "ms": 7937.697557,
+      "words": 14
+    },
+    {
+      "file": "cord_val_5.jpg",
+      "ms": 17468.20732,
+      "words": 12
+    },
+    {
+      "file": "cord_val_6.jpg",
+      "ms": 15725.994099,
+      "words": 20
+    },
+    {
+      "file": "cord_val_7.jpg",
+      "ms": 6716.996079,
+      "words": 24
+    },
+    {
+      "file": "cord_val_8.jpg",
+      "ms": 6448.544288,
+      "words": 25
+    },
+    {
+      "file": "cord_val_9.jpg",
+      "ms": 30871.596801,
+      "words": 11
+    }
+  ],
+  "p50_ms": 15559.0792575,
+  "p95_ms": 41469.271055749996,
+  "process_peak_rss_mib": 3942.3046875
+}

@@ -19,14 +19,16 @@ Validation field F1 (\%).\par\small Simulated edits per holdout receipt: base ro
 \small 100 validation receipts. M1 seed-13 ablation changes in field F1: no boxes $-0.72$, no image $+0.79$, frozen lower layers $-0.48$ percentage points.
 \end{frame}
 
-\begin{frame}{S13 How fast is field tagging on CPU?}
+\begin{frame}{S13 How long does a receipt take on CPU?}
 \centering
-\begin{tabular}{lrrr}
- & Median (ms) & 95th percentile (ms) & Peak memory (MiB) \\ \hline
-B0 rules & 0.046 & 0.117 & 18.2 \\
-B1 BiLSTM-CRF & 0.611 & 1.229 & 213.3
+\begin{tabular}{lrr}
+Scope & Median & 95th percentile \\ \hline
+B0 tagging & 0.046 ms & 0.117 ms \\
+B1 tagging & 0.611 ms & 1.229 ms \\
+LiLT tagging & 168 ms & 272 ms \\
+Demo extraction & 15.56 s & 41.47 s
 \end{tabular}
 
 \bigskip
-500 warm calls per model. Timing starts after OCR and ends when word tags are ready.
+Ten images through EasyOCR, LiLT, grouping and validation. Peak process memory: 3.85 GiB.
 \end{frame}
