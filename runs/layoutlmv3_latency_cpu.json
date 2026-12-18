@@ -1,0 +1,29 @@
+{
+  "split": "validation",
+  "receipts": 100,
+  "batch_size": 1,
+  "repeats": 1,
+  "warmup_calls": 10,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "os": "Linux",
+  "python": "3.12.16",
+  "M1": {
+    "device": "cpu",
+    "checkpoint_bytes": 503755044,
+    "torch": "2.16.0+cpu",
+    "torch_cpu_threads": 1,
+    "checkpoint_sha256": "268635ce34b5f2acd9a9f43c27faf29a5a419ff92683c593c08b75321abb23af",
+    "calls": 100,
+    "p50_ms": 739.2071375,
+    "p95_ms": 992.69562535,
+    "process_peak_rss_mib": 2046.3515625,
+    "entity_counts": {
+      "support": 933,
+      "predicted": 944,
+      "correct": 911,
+      "precision": 0.965042372881356,
+      "recall": 0.9764201500535906,
+      "f1": 0.9706979222163026
+    }
+  }
+}
