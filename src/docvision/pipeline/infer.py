@@ -75,6 +75,15 @@ def _model_dir(family: str | None) -> str | None:
     return model_dir
 
 
+def _relation_head_path() -> str | None:
+    """Return the configured relation head, if it exists; else rows are used."""
+    path = os.environ.get("DOCVISION_RELATION_HEAD")
+    if path and not Path(path).is_file():
+        _LOGGER.warning("No relation head at %s; grouping by rows.", path)
+        return None
+    return path
+
+
 def _configured_predictor(model_name: str | None = None) -> Callable[..., Any] | None:
     family = _model_family(model_name or os.environ.get("DOCVISION_MODEL_NAME"))
     model_dir = _model_dir(family)
@@ -165,7 +174,7 @@ def _prediction(
     model_name: str | None,
 ) -> dict[str, Any]:
     predictor = predictor or _configured_predictor(model_name)
-    relation_path = os.environ.get("DOCVISION_RELATION_HEAD")
+    relation_path = _relation_head_path() if predictor else None
     if predictor is None:
         from docvision.models.rule_baseline import predict
         predictor = predict
