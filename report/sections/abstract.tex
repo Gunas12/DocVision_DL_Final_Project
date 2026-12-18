@@ -7,9 +7,11 @@ fields into line items, checks the result with arithmetic rules and confidence s
 receipts to a reviewer whose corrections are used for further fine-tuning. On the CORD receipt benchmark we compare a
 rule baseline, a recurrent baseline, a text-only transformer and two layout-aware transformers, each over three random
 seeds. On the validation split, layout-aware tagging reaches an entity-level F1 score of 0.973, against 0.964 for the
-text-only transformer and 0.915 for the recurrent model, while the page image adds no measurable gain beyond text and
-layout. A learned line-item link classifier raises linking accuracy from 88.3\% to 90.2\% compared with a geometric
-heuristic and lowers the number of erroneous validation receipts from 28 to 23. The weakest results are rare fields
+text-only transformer and 0.915 for the recurrent model, while removing the word layout costs 1.1 points and the page image adds no measurable gain beyond text and
+layout. Under simulated recognition noise the score of the layout-aware model falls from 0.973 to 0.917, 0.819 and
+0.660 at low, medium and high noise. A learned line-item link classifier raises linking accuracy from 88.3\% to 90.2\% compared with a geometric
+heuristic and lowers the number of erroneous validation receipts from 28 to 23. On a simulated correction holdout, the learned
+linking and arithmetic rules cut the edits per receipt from 7.78 to 6.40. The weakest results are rare fields
 and unit price, and arithmetic validation cannot detect two swapped amounts. We release the code, frozen data splits,
 tracked runs and a containerised review interface at
 \url{https://github.com/Gunas12/DocVision_DL_Final_Project} (tag v1.0-final).

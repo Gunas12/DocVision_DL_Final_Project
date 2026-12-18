@@ -1,5 +1,4 @@
 % Owner: user#1 - Conclusion
-% If user#4 adds ablation, noisy-OCR, test or review-effort results, update the three marked sentences.
 \section{Conclusion}
 \label{sec:conclusion}
 
@@ -17,16 +16,18 @@ the final system rather than on linking alone.
 The results have limits that affect how far they can be trusted. The validation split holds only 100 receipts and 933
 entities, so one entity moves the overall F1 by about 0.1 points and differences between the two layout models lie
 inside the seed spread. We did not tune hyperparameters per model, which keeps the comparison fair but may change the
-order of models that are close. The two layout models differ in their backbone from the text-only model, so the
-effect of layout is likely but not isolated by a controlled comparison. % REVISE-IF-ABLATION
-All models were trained on the clean ground-truth text of CORD, whereas the demo uses a real OCR engine; the effect
-of OCR noise on the models is not measured here. % REVISE-IF-NOISY-RESULTS
-Finally, the central product claim, that validation and correction lower the manual effort per document, rests on a
-working mechanism and a simulated correction loop; we did not measure the end-to-end reduction with real reviewers.
-% REVISE-IF-REVIEW-EFFORT
+order of models that are close. A controlled ablation inside LayoutLMv3 isolates the layout signal: removing the word boxes lowers F1 by 1.14 points,
+while removing the image changes it by +0.15 points, within the seed spread; freezing the lower layers costs 0.69 points.
+All models were trained on the clean ground-truth text of CORD, whereas the demo uses a real OCR engine. Simulated noise
+lowers the F1 of LiLT from 0.973 to 0.917, 0.819 and 0.660 at low, medium and high levels, and that of the recurrent
+baseline from 0.915 to 0.787, 0.601 and 0.461; whether layout protects against noise better than text alone stays open until the
+text-only transformer is scored on the same perturbations. Real OCR accuracy was not measured end to end.
+Finally, the central product claim, that validation and correction lower the manual effort per document, is supported
+only by a simulated correction loop: learned linking and rules reduced the edits per receipt from 7.78 to 6.40, while
+retraining on corrections gave no further gain in the deployed setting (6.44). We did not measure the reduction with real reviewers.
 The rare fields (service charge and discount) and arithmetic validation, which cannot detect two swapped amounts,
 remain the main failure cases.
 
-Future work follows from these limits: ablations of the image and layout signals inside one model, training with
-noisy OCR text, class weights for rare fields, a larger and more varied set of receipts, and a pilot with real
+Future work follows from these limits: training with
+noisy OCR text, a paired noise comparison with the text-only model, class weights for rare fields, a larger and more varied set of receipts, and a pilot with real
 reviewers to measure the correction effort directly.
