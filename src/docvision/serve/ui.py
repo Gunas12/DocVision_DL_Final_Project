@@ -63,12 +63,22 @@ def _read_feedback() -> list[dict[str, Any]]:
     return records
 
 
+_STAGE_NAMES = {
+    "base_rows": "Row grouping",
+    "base_head_rules": "Learned grouping + rules",
+    "retrained_deployed": "Retrained, row grouping",
+}
+
+
 def _review_effort_stages(path: Path = _EFFORT_PATH) -> dict[str, float]:
-    """Read ``{"stages": [{"name": ..., "corrections_per_document": ...}]}``."""
+    """Read ``{"stages": {"base_rows": {"field_edits_per_receipt": ...}, ...}}``."""
     if not path.is_file():
         return {}
     stages = json.loads(path.read_text(encoding="utf-8"))["stages"]
-    return {stage["name"]: float(stage["corrections_per_document"]) for stage in stages}
+    return {
+        _STAGE_NAMES.get(name, name): float(stage["field_edits_per_receipt"])
+        for name, stage in stages.items()
+    }
 
 
 def _field_text(field: Any) -> str:

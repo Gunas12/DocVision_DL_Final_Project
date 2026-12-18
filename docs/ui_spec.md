@@ -25,7 +25,7 @@ The interface uses Streamlit's wide layout with a 1366 px maximum content width 
 
 - KPI cards show documents processed, corrected fields per reviewed document in this session, auto-approved percentage, and observed latency p50/p95.
 - A bar chart counts corrected fields from stored prediction/correction pairs.
-- The review-effort panel reads `runs/review_effort.json`, written by `evaluation/review_effort.py`: `{"stages": [{"name": "Tagger only", "corrections_per_document": 0.0}, ...]}`. Without the file the panel says that nothing has been measured. Count corrections with `docvision.feedback.changes.changed_fields` so that the dashboard and the report share one definition.
+- The review-effort panel reads `runs/review_effort.json`, written by `scripts/measure_holdout_effort.py`: `{"stages": {"base_rows": {"field_edits_per_receipt": 0.0}, ...}}`. Without the file the panel says that nothing has been measured. Count corrections with `docvision.feedback.changes.changed_fields` so that the dashboard and the report share one definition.
 - Active-learning progress shows stored corrections toward 50. The alignment preview runs automatically. Fine-tuning requires trained LiLT weights and two aligned examples. `Export corrections` downloads JSONL feedback.
 
 ## Color legend
