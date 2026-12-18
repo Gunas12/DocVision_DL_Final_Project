@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
-
-from docvision.data.schema import FIELDS
 
 _FIELD_NAMES = {
     "name": "ITEM_NAME",
@@ -22,6 +22,9 @@ _FIELD_NAMES = {
     "discount": "DISCOUNT",
     "total": "TOTAL",
 }
+_ITEM_KEYS = ("name", "qty", "unit_price", "price")
+_MAX_SPAN = 12  # longest corrected value, in OCR words
+_MISREAD_SIMILARITY = 0.5  # share of matching characters that still counts as a misreading
 
 
 def _read_corrections(path: Path) -> list[dict[str, Any]]:
@@ -48,28 +51,73 @@ def _normalize_text(value: str) -> str:
     return re.sub(r"[^\w]", "", value.casefold())
 
 
-def _document_values(document: dict[str, Any]) -> list[tuple[str, str]]:
-    values: list[tuple[str, str]] = []
+def _document_values(document: dict[str, Any]) -> list[tuple[str, str, list[int]]]:
+    """List (field name, text, token indices) for every non-empty corrected field."""
+    values: list[tuple[str, str, list[int]]] = []
+
+    def add(key: str, value: Any) -> None:
+        indices = value.get("token_indices") or [] if isinstance(value, dict) else []
+        text = value.get("text", "") if isinstance(value, dict) else value
+        if isinstance(text, (str, int, float)) and str(text).strip():
+            values.append((_FIELD_NAMES[key], str(text).strip(), list(indices)))
+
     menu = document.get("menu", [])
-    if isinstance(menu, list):
-        for item in menu:
-            if not isinstance(item, dict):
-                continue
-            for key, field_name in _FIELD_NAMES.items():
+    for item in menu if isinstance(menu, list) else []:
+        if isinstance(item, dict):
+            for key in _ITEM_KEYS:
                 if key in item:
-                    value = item[key]
-                    text = value.get("text", "") if isinstance(value, dict) else value
-                    if isinstance(text, (str, int, float)) and str(text).strip():
-                        values.append((field_name, str(text).strip()))
-    for key, field_name in _FIELD_NAMES.items():
-        if key in ("name", "qty", "unit_price", "price"):
-            continue
-        if key in document:
-            value = document[key]
-            text = value.get("text", "") if isinstance(value, dict) else value
-            if isinstance(text, (str, int, float)) and str(text).strip():
-                values.append((field_name, str(text).strip()))
+                    add(key, item[key])
+    for key in _FIELD_NAMES:
+        if key not in _ITEM_KEYS and key in document:
+            add(key, document[key])
     return values
+
+
+def _joined(words: list[str], indices: list[int]) -> str:
+    return " ".join(words[index] for index in indices)
+
+
+def _same_text(left: str, right: str) -> bool:
+    if left == right:
+        return True
+    normalized = _normalize_text(left)
+    return bool(normalized) and normalized == _normalize_text(right)
+
+
+def _free(indices: list[int], labels: list[str]) -> bool:
+    return bool(indices) and all(
+        0 <= index < len(labels) and labels[index] == "O" for index in indices
+    )
+
+
+def _assign(labels: list[str], indices: list[int], field_name: str) -> None:
+    for position, index in enumerate(indices):
+        labels[index] = f"{'I' if position else 'B'}-{field_name}"
+
+
+def _find_words(
+    text: str, words: list[str], labels: list[str], near: list[int]
+) -> list[int] | None:
+    """Find unclaimed neighbouring words that spell the text, nearest to the old span."""
+    matches = [
+        list(range(start, end))
+        for start in range(len(words))
+        for end in range(start + 1, min(len(words), start + _MAX_SPAN) + 1)
+        if _free(list(range(start, end)), labels)
+        and _same_text(text, " ".join(words[start:end]))
+    ]
+    origin = near[0] if near else 0
+    return min(matches, key=lambda span: abs(span[0] - origin), default=None)
+
+
+def _is_misread(
+    text: str, words: list[str], labels: list[str], indices: list[int]
+) -> bool:
+    """True if the predicted words look like an OCR misreading of the corrected text."""
+    if not _free(indices, labels):
+        return False
+    old, new = _normalize_text(_joined(words, indices)), _normalize_text(text)
+    return SequenceMatcher(None, old, new).ratio() >= _MISREAD_SIMILARITY
 
 
 def _align_feedback(record: dict[str, Any]) -> dict[str, Any] | None:
@@ -91,34 +139,24 @@ def _align_feedback(record: dict[str, Any]) -> dict[str, Any] | None:
         return None
 
     labels = ["O"] * len(words)
-    normalized_words = [_normalize_text(word) for word in words]
     correction_document = correction.get("document", correction)
     if not isinstance(correction_document, dict):
         return None
-    for field_name, text in _document_values(correction_document):
-        if field_name not in FIELDS:
-            continue
-        target = _normalize_text(text)
-        if not target:
-            continue
-        matched: list[int] | None = None
-        for start in range(len(words)):
-            combined = ""
-            for end in range(start, min(len(words), start + 12)):
-                combined += normalized_words[end]
-                if combined == target:
-                    candidate = list(range(start, end + 1))
-                    if all(labels[index] == "O" for index in candidate):
-                        matched = candidate
-                    break
-                if len(combined) >= len(target):
-                    break
-            if matched is not None:
-                break
-        if matched:
-            labels[matched[0]] = f"B-{field_name}"
-            for index in matched[1:]:
-                labels[index] = f"I-{field_name}"
+    # Unchanged fields claim their words first, so that a corrected value is never
+    # matched to an equal amount that belongs to another field.
+    changed = []
+    for field_name, text, indices in _document_values(correction_document):
+        if _free(indices, labels) and _same_text(text, _joined(words, indices)):
+            _assign(labels, indices, field_name)
+        else:
+            changed.append((field_name, text, indices))
+    for field_name, text, indices in changed:
+        match = _find_words(text, words, labels, indices)
+        if match is None and _is_misread(text, words, labels, indices):
+            match = indices
+        if match is None:
+            return None  # labelling the missing field as O would be a wrong target
+        _assign(labels, match, field_name)
 
     if not any(label != "O" for label in labels):
         return None
@@ -136,6 +174,20 @@ def _prepare_examples(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for record in records
         if (example := _align_feedback(record)) is not None
     ]
+
+
+def _needs_page_image(checkpoint: Path) -> bool:
+    """Read the saved tagger config; only LayoutLMv3 with its image branch needs pages."""
+    config_path = checkpoint / "config.yaml"
+    if not config_path.is_file():
+        return False
+    import yaml
+
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    family = (config.get("model") or {}).get("name", "layoutlmv3")
+    return family == "layoutlmv3" and (config.get("ablation") or {}).get(
+        "use_image", True
+    )
 
 
 def finetune(
@@ -159,12 +211,19 @@ def finetune(
     examples = _prepare_examples(corrections)
     checkpoint_value = checkpoint_dir or os.environ.get("DOCVISION_MODEL_DIR")
     checkpoint = Path(checkpoint_value) if checkpoint_value else None
-    can_train = checkpoint is not None and checkpoint.is_dir() and len(examples) >= 2
+    has_checkpoint = checkpoint is not None and checkpoint.is_dir()
+    needs_image = has_checkpoint and _needs_page_image(checkpoint)
+    can_train = has_checkpoint and not needs_image and len(examples) >= 2
     if dry_run or not can_train:
         reasons = []
         if not can_train:
-            if checkpoint is None or not checkpoint.is_dir():
+            if not has_checkpoint:
                 reasons.append("A trained model checkpoint is not configured.")
+            if needs_image:
+                reasons.append(
+                    "Corrections store no page image, so this image-based checkpoint "
+                    "would train on blank pages. Use a LiLT checkpoint."
+                )
             if len(examples) < 2:
                 reasons.append(
                     "At least two corrections with aligned OCR words are required."
@@ -192,16 +251,18 @@ def finetune(
     from docvision.training.trainer import Trainer
 
     tagger = load_tagger(checkpoint, device=device)
+    epochs = math.ceil(max_steps / len(train_records))
     training_config = {
         "output_dir": str(target_dir),
         "training": {
-            "max_epochs": 1,
+            "max_epochs": epochs,
             "max_steps": max_steps,
             "batch_size": 1,
             "grad_accum_steps": 1,
             "eval_every_steps": max_steps,
             "save_every_steps": max_steps,
-            "early_stopping_patience": 1,
+            # One validation record is too noisy to decide when to stop.
+            "early_stopping_patience": epochs + 1,
         },
     }
 

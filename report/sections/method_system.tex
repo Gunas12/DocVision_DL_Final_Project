@@ -50,8 +50,11 @@ of corrected fields and lets the operator export feedback or preview retraining.
 \subsection{Learning from corrections}
 Each saved edit appends one JSON Lines (JSONL) record containing the image
 hash, prediction, correction, timestamp, and record identifier. The fine-tuning
-routine matches corrected field text to contiguous OCR words and assigns BIO
-labels to matching spans. A preview reports how many records yield training
+routine keeps the OCR words that produced each unchanged field. A changed value
+is matched to unclaimed contiguous words; if OCR misread the value, its original
+words keep the field label. A record with a value that cannot be located is
+skipped. Records hold no page image, so only checkpoints without an image branch,
+such as LiLT, can be fine-tuned. A preview reports how many records yield training
 examples. A training run requires a configured checkpoint and at least two
 aligned examples. It holds out the last example for validation and saves
 training state so an interrupted run can resume.
