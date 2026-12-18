@@ -4,10 +4,11 @@ import contextlib
 import io
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from docvision.evaluation import evaluate as ev
 
@@ -106,7 +107,8 @@ class EvaluationCLI(unittest.TestCase):
         self.assertNotEqual(digest, ev.checkpoint_digest(folder))
 
     def test_official_reservation_survives_interruption(self):
-        from docvision.models.relation_head import RelationHead
+        # This protocol test interrupts before inference. Only the loader is simulated.
+        self.enterContext(patch.dict(sys.modules, {"docvision.models.relation_head": Mock()}))
 
         folder = self.root / "checkpoints"
         for seed in ev.SEEDS:
@@ -117,7 +119,7 @@ class EvaluationCLI(unittest.TestCase):
                 (folder / f"{name}_seed{seed}/best").mkdir(parents=True)
         plan = self.root / "plan.json"
         head = folder / "fixture.npz"
-        RelationHead(4).save(head)
+        head.write_bytes(b"synthetic relation checkpoint")
         plan.write_text(
             json.dumps(
                 [
