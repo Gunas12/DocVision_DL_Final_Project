@@ -43,3 +43,15 @@ def test_wrapped_api_payload():
     prediction = {"document": {"total": "10"}, "needs_review": True}
     correction = {"document": {"total": "11"}}
     assert review_effort([row("r", prediction, correction)])["field_edits"] == 1
+
+
+def test_whitespace_matches_ui_and_zero_is_an_edit():
+    from docvision.feedback.changes import changed_fields
+
+    original = {"menu": [{"name": " tea ", "qty": 0}], "total": {"text": " 10 "}}
+    corrected = {"menu": [{"name": "tea"}], "total": "10"}
+    assert changed_fields(original, corrected) == ["menu[0].qty"]
+    assert review_effort([row("r", original, corrected)])["edits_by_field"] == {"qty": 1}
+    assert compare_review_effort(
+        [row("r", original, corrected)], [row("r", original, {**corrected, "total": "10 "})]
+    )["fewer_edits_per_receipt"] == 0

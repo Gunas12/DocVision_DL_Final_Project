@@ -9,14 +9,14 @@
 \foreach \v in {0,50,100}{\node[below] at (\v,-.48) {\v};}
 \end{tikzpicture}
 
-Validation field F1 (\%). LayoutLMv3 led document exact match at 82.33\%.
+Validation field F1 (\%).\par\small Simulated edits per holdout receipt: base rows 7.78; learned grouping 6.40; retrained row fallback 6.44.
 \end{frame}
 
 \begin{frame}{S10 How well do baselines tolerate OCR noise?}
 \centering
 \includegraphics[width=.88\linewidth,height=.68\textheight,keepaspectratio]{../runs/baseline_robustness.png}
 
-\small Same 100 validation receipts. Scores use the word labels surviving each simulated perturbation. M1 ablations await GPU results.
+\small 100 validation receipts. M1 seed-13 ablation changes in field F1: no boxes $-0.72$, no image $+0.79$, frozen lower layers $-0.48$ percentage points.
 \end{frame}
 
 \begin{frame}{S13 How fast is field tagging on CPU?}

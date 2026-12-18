@@ -12,7 +12,7 @@ TOTAL_FIELDS = ("subtotal", "tax", "service", "discount", "total")
 def field_text(value: Any) -> str:
     if isinstance(value, dict):
         value = value.get("text")
-    return str(value or "").strip()
+    return str(value).strip() if value is not None else ""
 
 
 def changed_fields(prediction: dict[str, Any], correction: dict[str, Any]) -> list[str]:

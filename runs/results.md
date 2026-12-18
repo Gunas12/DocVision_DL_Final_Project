@@ -11,17 +11,27 @@ Owner: user#4. Validation numbers until the agreed test day; every row links to 
 | B2 XLM-R (text only) | 0.9639 ± 0.0033 | 0.7900 ± 0.0173 | - | | | [3 runs](b2_validation.json) |
 | M1 LayoutLMv3-base | 0.9718 ± 0.0036 | 0.8233 ± 0.0153 | - | | | [3 runs](m1_validation.json) |
 | M2 LiLT | 0.9731 ± 0.0004 | 0.7967 ± 0.0208 | - | | | [3 runs](m2_validation.json) |
-| M1 + relation + validation | | | | | | |
-| M1 + relation + validation + retrain on corrections | | | | | | |
 
-## Ablation (3 seeds, mean +- std)
+## Simulated correction effort on the feedback holdout
 
-| Variant | Field F1 | Delta vs M1 |
-|---|---|---|
-| no layout | | |
-| no image | | |
-| frozen lower layers | | |
-| no relation head (heuristic grouping) | | |
+| Seed-13 deployment stage | Total editable cells requiring correction | Mean edits per receipt |
+|---|---:|---:|
+| Base LiLT with row grouping | 389 | 7.78 |
+| Base LiLT with learned grouping and rules | 320 | 6.40 |
+| Retrained LiLT with row fallback and rules | 322 | 6.44 |
+
+All three stages used the same 50 medium-noise validation holdout IDs. The reference was the original clean CORD receipt projected to the UI's editable fields. A different text value, a missing cell, or an extra cell counts as one edit. Menu row order matters. Rules flag receipts for review. They do not rewrite cells. The base relation head is tied to the original tagger weights, so the deployed retrained model falls back to row grouping. Comparing the two row-grouped outputs isolates the checkpoint change for the cell-count metric (67 fewer edits). The final two stages also differ in grouping (two additional edits after retraining and fallback). These are simulated corrections, not timed human reviews. [Per-receipt counts and checkpoint IDs](review_effort.json).
+
+## M1 ablation on clean validation, seed 13
+
+| Variant | Field F1 | Change from full M1 (percentage points) |
+|---|---:|---:|
+| Full M1 | 0.9707 | 0.00 |
+| No word layout | 0.9635 | -0.72 |
+| No image | 0.9786 | +0.79 |
+| Frozen lower layers | 0.9658 | -0.48 |
+
+These are single-seed comparisons. [Ablation checkpoint scores](u2/ablations/ablations_validation.json). The separate LiLT link experiment measured 88.7% validation relation F1 for heuristic grouping and 91.7% for learned grouping averaged over three head seeds. [Relation results](u3-relation-lilt/validation.json).
 
 ## Robustness (OCR noise)
 

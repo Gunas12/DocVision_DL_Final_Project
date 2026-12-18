@@ -11,26 +11,14 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from docvision.feedback.changes import TOTAL_FIELDS, changed_fields
 from docvision.validation.confidence import scores
 
-TOTAL_FIELDS = ("subtotal", "tax", "service", "discount", "total")
-ITEM_FIELDS = ("name", "qty", "unit_price", "price")
 
-
-def _text(value):
-    if isinstance(value, dict):
-        value = value["text"]
-    return "" if value is None else str(value)
-
-
-def _cells(document):
-    if not isinstance(document, dict) or not ({"menu", *TOTAL_FIELDS} & document.keys()):
+def _document(value):
+    if not isinstance(value, dict) or not ({"menu", *TOTAL_FIELDS} & value.keys()):
         raise ValueError("Expected a structured receipt with editable fields")
-    cells = {key: _text(document.get(key)) for key in TOTAL_FIELDS}
-    for index, item in enumerate(document.get("menu", [])):
-        for key in ITEM_FIELDS:
-            cells[f"menu[{index}].{key}"] = _text(item.get(key))
-    return {key: value for key, value in cells.items() if value}
+    return value
 
 
 def _index(records):
@@ -44,7 +32,7 @@ def _index(records):
         correction = record["correction"]
         reviewed = correction.get("document", correction)
         flag = prediction.get("needs_review", original.get("needs_review"))
-        result[key] = (_cells(original), _cells(reviewed), flag)
+        result[key] = (_document(original), _document(reviewed), flag)
     return result
 
 
@@ -52,7 +40,7 @@ def _summarize(index):
     total_edits = changed_docs = flagged_correctly = false_alarms = missed = routed = 0
     fields = Counter()
     for predicted, reference, flag in index.values():
-        changed = [key for key in predicted.keys() | reference.keys() if predicted.get(key) != reference.get(key)]
+        changed = changed_fields(predicted, reference)
         for key in changed:
             fields[key.rsplit(".", 1)[-1]] += 1
         total_edits += len(changed)
@@ -81,7 +69,7 @@ def review_effort(records):
 
 def compare_review_effort(before, after):
     first, second = _index(before), _index(after)
-    if first.keys() != second.keys() or any(first[k][1] != second[k][1] for k in first):
+    if first.keys() != second.keys() or any(changed_fields(first[k][1], second[k][1]) for k in first):
         raise ValueError("Comparison requires identical receipt IDs and reviewed reference cells")
     baseline, candidate = _summarize(first), _summarize(second)
     return {
