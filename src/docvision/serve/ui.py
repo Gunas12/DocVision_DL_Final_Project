@@ -246,6 +246,19 @@ def _confidence_chip(st: Any, value: dict[str, Any], threshold: float) -> None:
     )
 
 
+def _build_ocr_engine(backend: str):
+    from docvision.ocr.engine import OCREngine
+
+    return OCREngine(backend)
+
+
+def _ocr_engine(st: Any, backend: str):
+    """Load each OCR backend once per server process instead of once per page."""
+    return st.cache_resource(show_spinner="Loading the OCR engine")(_build_ocr_engine)(
+        backend
+    )
+
+
 def _upload_screen(
     st: Any, model_name: str, ocr_backend: str, threshold: float, rules: dict[str, bool]
 ) -> None:
@@ -257,9 +270,9 @@ def _upload_screen(
     )
     st.caption("Supported: JPG, PNG, and PDF. Multi-page PDFs are queued page by page.")
     if uploads and st.button("Process uploads", type="primary"):
-        from docvision.ocr.engine import OCREngine
         from docvision.pipeline.infer import infer
 
+        ocr_engine = _ocr_engine(st, ocr_backend)
         progress = st.progress(0)
         queue = st.session_state["queue"]
         for file_index, upload in enumerate(uploads):
@@ -274,7 +287,7 @@ def _upload_screen(
                     started = time.perf_counter()
                     result = infer(
                         page,
-                        ocr_engine=OCREngine(ocr_backend),
+                        ocr_engine=ocr_engine,
                         model_name=model_name,
                         confidence_threshold=threshold,
                         validation_options=rules,

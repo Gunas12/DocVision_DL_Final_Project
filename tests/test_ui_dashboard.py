@@ -1,4 +1,10 @@
-from docvision.serve.ui import _box_color, _corrections_per_document
+import pytest
+
+from docvision.serve.ui import (
+    _box_color,
+    _corrections_per_document,
+    _ocr_engine,
+)
 
 
 def test_flag_colors_only_the_field_it_names():
@@ -27,3 +33,13 @@ def test_effort_averages_corrected_fields_over_reviewed_documents():
 
     assert _corrections_per_document(queue) == 1.0
     assert _corrections_per_document(queue[3:]) is None
+
+
+def test_ocr_engine_is_loaded_once_per_backend():
+    streamlit = pytest.importorskip("streamlit")
+    pytest.importorskip("PIL")
+
+    first = _ocr_engine(streamlit, "tesseract")
+
+    assert _ocr_engine(streamlit, "tesseract") is first
+    assert _ocr_engine(streamlit, "easyocr") is not first
