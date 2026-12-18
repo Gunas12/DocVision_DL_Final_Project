@@ -3,7 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from docvision.serve.ui import _corrected_field_counts, _percentile
+from docvision.serve.ui import (
+    _corrected_field_counts,
+    _correction_document,
+    _percentile,
+)
 
 
 def test_percentile_interpolates_observed_latencies():
@@ -30,6 +34,21 @@ def test_corrected_field_counts_summarizes_saved_edits():
         "Price": 1,
         "Total": 1,
     }
+
+
+def test_saved_corrections_use_receipt_number_format():
+    document = {
+        "menu": [{"name": {"text": "7 Up"}, "qty": {"text": "1"}, "price": None}],
+        "total": {"text": "15", "value": 15.0},
+        "_edits": {"menu-0-qty": "2", "menu-0-price": "Rp 7.500", "total": "15.000"},
+    }
+
+    corrected = _correction_document(document)
+
+    assert corrected["total"]["value"] == 15000
+    assert corrected["menu"][0]["qty"]["value"] == 2
+    assert corrected["menu"][0]["price"] == {"text": "Rp 7.500", "value": 7500}
+    assert corrected["menu"][0]["name"]["value"] is None
 
 
 def test_streamlit_app_renders_each_screen():

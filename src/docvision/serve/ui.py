@@ -210,26 +210,35 @@ def _correction_document(document: dict[str, Any]) -> dict[str, Any]:
             )
             if isinstance(existing, dict):
                 existing["text"] = new_text
-                existing["value"] = _parse_amount(new_text)
+                existing["value"] = _corrected_value(field_name, new_text)
             elif new_text.strip():
-                item[field_name] = {"text": new_text, "value": _parse_amount(new_text)}
+                item[field_name] = {
+                    "text": new_text,
+                    "value": _corrected_value(field_name, new_text),
+                }
     for field_name in ("subtotal", "tax", "service", "discount", "total"):
         existing = corrected.get(field_name)
         new_text = document["_edits"].get(field_name, _field_text(existing))
         if isinstance(existing, dict):
             existing["text"] = new_text
-            existing["value"] = _parse_amount(new_text)
+            existing["value"] = _corrected_value(field_name, new_text)
         elif new_text.strip():
-            corrected[field_name] = {"text": new_text, "value": _parse_amount(new_text)}
+            corrected[field_name] = {
+                "text": new_text,
+                "value": _corrected_value(field_name, new_text),
+            }
     corrected.pop("_edits", None)
     return corrected
 
 
-def _parse_amount(text: str) -> float | None:
-    try:
-        return float(text.replace("$", "").replace(",", "").strip())
-    except ValueError:
+def _corrected_value(field_name: str, text: str) -> float | None:
+    """Parse an edited value with the decoder, as if the model had read this text."""
+    from docvision.postprocess.decode import decode
+
+    if not text.strip():
         return None
+    kind = "ITEM_NAME" if field_name == "name" else field_name.upper()
+    return decode([text], [[0, 0, 0, 0]], [f"B-{kind}"], [1.0])[0].field.value
 
 
 def _confidence_chip(st: Any, value: dict[str, Any], threshold: float) -> None:
