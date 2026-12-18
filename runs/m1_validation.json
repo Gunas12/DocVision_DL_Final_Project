@@ -1,0 +1,518 @@
+{
+  "model": "M1 LayoutLMv3-base (text + layout + image)",
+  "split": "official CORD validation",
+  "best_checkpoint_rule": "highest micro entity F1 (val_f1 in metrics.jsonl); earliest on tie",
+  "aggregation": "mean and sample standard deviation across three seeds",
+  "scoring": "evaluation/metrics.field_scores on the best/ checkpoint, fp32, batch 8; micro F1 equals the logged val_f1",
+  "training_environment": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.24.1",
+    "device": "CUDA, NVIDIA GeForce RTX 5070 Ti (training bf16)"
+  },
+  "runs": [
+    {
+      "seed": 13,
+      "run_id": "layoutlmv3_seed13",
+      "logged_parameters": {
+        "config": "configs/layoutlmv3.yaml",
+        "precision": "bf16",
+        "parameter_count": 125932179,
+        "git_commit_at_run_time": [
+          "5c35c69"
+        ],
+        "code_on_main": "e6b42e7 (#8)",
+        "train_receipts": 800,
+        "validation_receipts": 100
+      },
+      "best_epoch": 12,
+      "best_step": 1200,
+      "last_step": 1500,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 944,
+          "correct": 911,
+          "precision": 0.965042372881356,
+          "recall": 0.9764201500535906,
+          "f1": 0.9706979222163026
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 5,
+            "correct": 4,
+            "precision": 0.8,
+            "recall": 0.6666666666666666,
+            "f1": 0.7272727272727273
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 220,
+            "correct": 215,
+            "precision": 0.9772727272727273,
+            "recall": 0.9684684684684685,
+            "f1": 0.9728506787330317
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 229,
+            "correct": 216,
+            "precision": 0.9432314410480349,
+            "recall": 0.9818181818181818,
+            "f1": 0.9621380846325167
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 210,
+            "correct": 209,
+            "precision": 0.9952380952380953,
+            "recall": 0.9952380952380953,
+            "f1": 0.9952380952380953
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 15,
+            "correct": 12,
+            "precision": 0.8,
+            "recall": 0.9230769230769231,
+            "f1": 0.8571428571428571
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 66,
+            "correct": 65,
+            "precision": 0.9848484848484849,
+            "recall": 0.9701492537313433,
+            "f1": 0.9774436090225563
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 45,
+            "precision": 0.9574468085106383,
+            "recall": 0.9574468085106383,
+            "f1": 0.9574468085106383
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 100,
+            "correct": 98,
+            "precision": 0.98,
+            "recall": 1.0,
+            "f1": 0.98989898989899
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 52,
+            "correct": 47,
+            "precision": 0.9038461538461539,
+            "recall": 0.94,
+            "f1": 0.9215686274509803
+          }
+        },
+        "document_tag_exact_match": 0.82
+      },
+      "truncated_documents": 0,
+      "best_checkpoint_sha256": "268635ce34b5f2acd9a9f43c27faf29a5a419ff92683c593c08b75321abb23af",
+      "f1_history": [
+        {
+          "step": 100,
+          "f1": 0.7656565656565657
+        },
+        {
+          "step": 200,
+          "f1": 0.8821372446306968
+        },
+        {
+          "step": 300,
+          "f1": 0.9095773140716961
+        },
+        {
+          "step": 400,
+          "f1": 0.9318541996830426
+        },
+        {
+          "step": 500,
+          "f1": 0.9419218585005279
+        },
+        {
+          "step": 600,
+          "f1": 0.9404255319148935
+        },
+        {
+          "step": 700,
+          "f1": 0.9473684210526316
+        },
+        {
+          "step": 800,
+          "f1": 0.9557805007991476
+        },
+        {
+          "step": 900,
+          "f1": 0.9616204690831557
+        },
+        {
+          "step": 1000,
+          "f1": 0.9599144842330305
+        },
+        {
+          "step": 1100,
+          "f1": 0.9668094218415418
+        },
+        {
+          "step": 1200,
+          "f1": 0.9706979222163028
+        },
+        {
+          "step": 1300,
+          "f1": 0.9617021276595746
+        },
+        {
+          "step": 1400,
+          "f1": 0.9691817215727949
+        },
+        {
+          "step": 1500,
+          "f1": 0.9696323921150772
+        }
+      ],
+      "logs": "u2/layoutlmv3_seed13/"
+    },
+    {
+      "seed": 42,
+      "run_id": "layoutlmv3_seed42",
+      "logged_parameters": {
+        "config": "configs/layoutlmv3.yaml",
+        "precision": "bf16",
+        "parameter_count": 125932179,
+        "git_commit_at_run_time": [
+          "5c35c69"
+        ],
+        "code_on_main": "e6b42e7 (#8)",
+        "train_receipts": 800,
+        "validation_receipts": 100
+      },
+      "best_epoch": 8,
+      "best_step": 800,
+      "last_step": 1100,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 933,
+          "correct": 904,
+          "precision": 0.9689174705251876,
+          "recall": 0.9689174705251876,
+          "f1": 0.9689174705251876
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 5,
+            "correct": 4,
+            "precision": 0.8,
+            "recall": 0.6666666666666666,
+            "f1": 0.7272727272727273
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 220,
+            "correct": 214,
+            "precision": 0.9727272727272728,
+            "recall": 0.963963963963964,
+            "f1": 0.9683257918552036
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 222,
+            "correct": 216,
+            "precision": 0.972972972972973,
+            "recall": 0.9818181818181818,
+            "f1": 0.9773755656108597
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 206,
+            "correct": 205,
+            "precision": 0.9951456310679612,
+            "recall": 0.9761904761904762,
+            "f1": 0.9855769230769231
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 15,
+            "correct": 11,
+            "precision": 0.7333333333333333,
+            "recall": 0.8461538461538461,
+            "f1": 0.7857142857142857
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 67,
+            "correct": 65,
+            "precision": 0.9701492537313433,
+            "recall": 0.9701492537313433,
+            "f1": 0.9701492537313433
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 46,
+            "correct": 44,
+            "precision": 0.9565217391304348,
+            "recall": 0.9361702127659575,
+            "f1": 0.946236559139785
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 100,
+            "correct": 98,
+            "precision": 0.98,
+            "recall": 1.0,
+            "f1": 0.98989898989899
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 52,
+            "correct": 47,
+            "precision": 0.9038461538461539,
+            "recall": 0.94,
+            "f1": 0.9215686274509803
+          }
+        },
+        "document_tag_exact_match": 0.81
+      },
+      "truncated_documents": 0,
+      "best_checkpoint_sha256": "8b93456dca4bbd3190feb6b4e80b3a6487b3c343f0eba4f2a9c4a864cfbf9fe4",
+      "f1_history": [
+        {
+          "step": 100,
+          "f1": 0.7457627118644068
+        },
+        {
+          "step": 200,
+          "f1": 0.9060190073917634
+        },
+        {
+          "step": 300,
+          "f1": 0.9223454833597465
+        },
+        {
+          "step": 400,
+          "f1": 0.9367088607594937
+        },
+        {
+          "step": 500,
+          "f1": 0.9581545064377681
+        },
+        {
+          "step": 600,
+          "f1": 0.9557805007991476
+        },
+        {
+          "step": 700,
+          "f1": 0.9583558680367766
+        },
+        {
+          "step": 800,
+          "f1": 0.9689174705251876
+        },
+        {
+          "step": 900,
+          "f1": 0.9676025917926566
+        },
+        {
+          "step": 1000,
+          "f1": 0.9647058823529411
+        },
+        {
+          "step": 1100,
+          "f1": 0.9634801288936627
+        }
+      ],
+      "logs": "u2/layoutlmv3_seed42/"
+    },
+    {
+      "seed": 2024,
+      "run_id": "layoutlmv3_seed2024",
+      "logged_parameters": {
+        "config": "configs/layoutlmv3.yaml",
+        "precision": "bf16",
+        "parameter_count": 125932179,
+        "git_commit_at_run_time": [
+          "5c35c69",
+          "70778b5"
+        ],
+        "code_on_main": "e6b42e7 (#8)",
+        "train_receipts": 800,
+        "validation_receipts": 100
+      },
+      "best_epoch": 13,
+      "best_step": 1300,
+      "last_step": 1600,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 926,
+          "correct": 907,
+          "precision": 0.9794816414686826,
+          "recall": 0.9721329046087889,
+          "f1": 0.9757934373318988
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 5,
+            "correct": 4,
+            "precision": 0.8,
+            "recall": 0.6666666666666666,
+            "f1": 0.7272727272727273
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 220,
+            "correct": 216,
+            "precision": 0.9818181818181818,
+            "recall": 0.972972972972973,
+            "f1": 0.9773755656108597
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 219,
+            "correct": 216,
+            "precision": 0.9863013698630136,
+            "recall": 0.9818181818181818,
+            "f1": 0.9840546697038725
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 204,
+            "correct": 204,
+            "precision": 1.0,
+            "recall": 0.9714285714285714,
+            "f1": 0.9855072463768116
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 13,
+            "correct": 11,
+            "precision": 0.8461538461538461,
+            "recall": 0.8461538461538461,
+            "f1": 0.8461538461538461
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 67,
+            "correct": 66,
+            "precision": 0.9850746268656716,
+            "recall": 0.9850746268656716,
+            "f1": 0.9850746268656716
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 45,
+            "precision": 0.9574468085106383,
+            "recall": 0.9574468085106383,
+            "f1": 0.9574468085106383
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 99,
+            "correct": 98,
+            "precision": 0.98989898989899,
+            "recall": 1.0,
+            "f1": 0.9949238578680203
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 52,
+            "correct": 47,
+            "precision": 0.9038461538461539,
+            "recall": 0.94,
+            "f1": 0.9215686274509803
+          }
+        },
+        "document_tag_exact_match": 0.84
+      },
+      "truncated_documents": 0,
+      "best_checkpoint_sha256": "e2620cfade200cbd7ccae717584cd8dc903433a26d9eea443916474bd204fbfe",
+      "f1_history": [
+        {
+          "step": 100,
+          "f1": 0.7248041775456919
+        },
+        {
+          "step": 200,
+          "f1": 0.8930946291560102
+        },
+        {
+          "step": 300,
+          "f1": 0.9257688229056203
+        },
+        {
+          "step": 400,
+          "f1": 0.9321314952279958
+        },
+        {
+          "step": 500,
+          "f1": 0.919280205655527
+        },
+        {
+          "step": 600,
+          "f1": 0.9436997319034852
+        },
+        {
+          "step": 700,
+          "f1": 0.9451836083022884
+        },
+        {
+          "step": 800,
+          "f1": 0.9539614561027837
+        },
+        {
+          "step": 900,
+          "f1": 0.9570815450643776
+        },
+        {
+          "step": 1000,
+          "f1": 0.9654806160382369
+        },
+        {
+          "step": 1100,
+          "f1": 0.9688172043010752
+        },
+        {
+          "step": 1200,
+          "f1": 0.9686670207116304
+        },
+        {
+          "step": 1300,
+          "f1": 0.9757934373318988
+        },
+        {
+          "step": 1400,
+          "f1": 0.9700214132762314
+        },
+        {
+          "step": 1500,
+          "f1": 0.9600431965442764
+        },
+        {
+          "step": 1600,
+          "f1": 0.9673971138428648
+        }
+      ],
+      "logs": "u2/layoutlmv3_seed2024/"
+    }
+  ],
+  "summary": {
+    "field_f1": {
+      "mean": 0.9718029433577964,
+      "sample_std": 0.003568687948547718
+    },
+    "document_tag_exact_match": {
+      "mean": 0.8233333333333334,
+      "sample_std": 0.015275252316519432
+    }
+  }
+}

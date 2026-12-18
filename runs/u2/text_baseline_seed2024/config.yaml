@@ -1,0 +1,51 @@
+ablation:
+  use_image: false
+  use_layout: false
+data:
+  overfit_n: null
+  root: data\raw\cord-v2
+  train_jsonl: null
+  val_jsonl: null
+dataset: cord
+gradient_checkpointing: true
+labels:
+- O
+- B-ITEM_NAME
+- I-ITEM_NAME
+- B-QTY
+- I-QTY
+- B-UNIT_PRICE
+- I-UNIT_PRICE
+- B-PRICE
+- I-PRICE
+- B-SUBTOTAL
+- I-SUBTOTAL
+- B-TAX
+- I-TAX
+- B-SERVICE
+- I-SERVICE
+- B-DISCOUNT
+- I-DISCOUNT
+- B-TOTAL
+- I-TOTAL
+max_length: 512
+model:
+  name: text_baseline
+  pretrained: xlm-roberta-base
+num_workers: 0
+output_dir: checkpoints\text_baseline_seed2024
+precision: bf16
+seed: 2024
+tracking:
+  experiment_name: docvision
+training:
+  batch_size: 2
+  early_stopping_patience: 3
+  eval_every_steps: 100
+  grad_accum_steps: 4
+  lr: 5.0e-05
+  max_epochs: 20
+  max_steps: null
+  save_every_steps: 100
+  warmup_ratio: 0.1
+  weight_decay: 0.01

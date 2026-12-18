@@ -1,0 +1,461 @@
+{"kind": "run", "global_step": 0, "config": {"seed": 13, "precision": "bf16", "labels": ["abstract", "author", "caption", "date", "equation", "figure", "footer", "list", "paragraph", "reference", "section", "table", "title"], "training": {"batch_size": 2, "grad_accum_steps": 1, "lr": 5e-05, "weight_decay": 0.01, "warmup_ratio": 0.1, "max_epochs": 100, "max_steps": 400, "early_stopping_patience": 100, "eval_every_steps": 20, "save_every_steps": 100}, "max_length": 512, "num_workers": 0, "output_dir": "checkpoints\\docbank_seed13_overfit16_limit20", "gradient_checkpointing": true, "tracking": {"experiment_name": "docvision"}, "dataset": "docbank", "model": {"name": "layoutlmv3", "pretrained": "microsoft/layoutlmv3-base"}, "image_size": 224, "ablation": {"use_layout": true, "use_image": false, "freeze_lower_layers": 0}, "data": {"zip": "data\\raw\\docbank\\DocBank_500K_txt.zip", "manifest": "data\\splits\\docbank_subset_v1.json", "limit": 20, "overfit_n": 16, "overlap_tokens": 0}}, "seed": 13, "git_commit": "3ec3fe2f37bc71a7ff7d51da5236ce46e684f13b", "precision": "bf16"}
+{"kind": "train", "global_step": 1, "loss": 2.5855894088745117, "lr": 1.25e-06}
+{"kind": "train", "global_step": 2, "loss": 2.5777454376220703, "lr": 2.5e-06}
+{"kind": "train", "global_step": 3, "loss": 2.4851856231689453, "lr": 3.75e-06}
+{"kind": "train", "global_step": 4, "loss": 2.4761178493499756, "lr": 5e-06}
+{"kind": "train", "global_step": 5, "loss": 2.384841203689575, "lr": 6.25e-06}
+{"kind": "train", "global_step": 6, "loss": 2.283161163330078, "lr": 7.5e-06}
+{"kind": "train", "global_step": 7, "loss": 2.1806795597076416, "lr": 8.75e-06}
+{"kind": "train", "global_step": 8, "loss": 1.9760664701461792, "lr": 1e-05}
+{"kind": "eval", "global_step": 8, "val_f1": 0.07432450348686129, "val_macro_f1": 0.07432450348686129, "val_micro_f1": 0.934644881627209, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9662185453291968, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.2914355000002615}
+{"kind": "train", "global_step": 9, "loss": 1.79305899143219, "lr": 1.125e-05}
+{"kind": "train", "global_step": 10, "loss": 2.012101650238037, "lr": 1.25e-05}
+{"kind": "train", "global_step": 11, "loss": 1.3612221479415894, "lr": 1.3750000000000002e-05}
+{"kind": "train", "global_step": 12, "loss": 1.1758315563201904, "lr": 1.5e-05}
+{"kind": "train", "global_step": 13, "loss": 1.1442877054214478, "lr": 1.6250000000000002e-05}
+{"kind": "train", "global_step": 14, "loss": 0.8699169754981995, "lr": 1.75e-05}
+{"kind": "train", "global_step": 15, "loss": 0.7042336463928223, "lr": 1.8750000000000002e-05}
+{"kind": "train", "global_step": 16, "loss": 0.625443696975708, "lr": 2e-05}
+{"kind": "eval", "global_step": 16, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1568241000004491}
+{"kind": "train", "global_step": 17, "loss": 0.5687307119369507, "lr": 2.125e-05}
+{"kind": "train", "global_step": 18, "loss": 0.6769088506698608, "lr": 2.25e-05}
+{"kind": "train", "global_step": 19, "loss": 0.4051823318004608, "lr": 2.375e-05}
+{"kind": "train", "global_step": 20, "loss": 0.3613699972629547, "lr": 2.5e-05}
+{"kind": "eval", "global_step": 20, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15798249999988911}
+{"kind": "train", "global_step": 21, "loss": 0.3288072943687439, "lr": 2.625e-05}
+{"kind": "train", "global_step": 22, "loss": 0.20224860310554504, "lr": 2.7500000000000004e-05}
+{"kind": "train", "global_step": 23, "loss": 1.1540220975875854, "lr": 2.8749999999999997e-05}
+{"kind": "train", "global_step": 24, "loss": 0.19745342433452606, "lr": 3e-05}
+{"kind": "eval", "global_step": 24, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15535709999949177}
+{"kind": "train", "global_step": 25, "loss": 0.1414007544517517, "lr": 3.125e-05}
+{"kind": "train", "global_step": 26, "loss": 0.21480512619018555, "lr": 3.2500000000000004e-05}
+{"kind": "train", "global_step": 27, "loss": 0.2260095626115799, "lr": 3.375000000000001e-05}
+{"kind": "train", "global_step": 28, "loss": 0.10981397330760956, "lr": 3.5e-05}
+{"kind": "train", "global_step": 29, "loss": 1.74198579788208, "lr": 3.625e-05}
+{"kind": "train", "global_step": 30, "loss": 0.24905945360660553, "lr": 3.7500000000000003e-05}
+{"kind": "train", "global_step": 31, "loss": 0.44221097230911255, "lr": 3.875e-05}
+{"kind": "train", "global_step": 32, "loss": 0.14301282167434692, "lr": 4e-05}
+{"kind": "eval", "global_step": 32, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.22778960000050574}
+{"kind": "train", "global_step": 33, "loss": 0.07244818657636642, "lr": 4.125e-05}
+{"kind": "train", "global_step": 34, "loss": 0.2511012554168701, "lr": 4.25e-05}
+{"kind": "train", "global_step": 35, "loss": 0.0552075132727623, "lr": 4.375e-05}
+{"kind": "train", "global_step": 36, "loss": 0.11479578912258148, "lr": 4.5e-05}
+{"kind": "train", "global_step": 37, "loss": 0.20655633509159088, "lr": 4.6250000000000006e-05}
+{"kind": "train", "global_step": 38, "loss": 0.42768654227256775, "lr": 4.75e-05}
+{"kind": "train", "global_step": 39, "loss": 0.03432314842939377, "lr": 4.875e-05}
+{"kind": "train", "global_step": 40, "loss": 1.6370635032653809, "lr": 5e-05}
+{"kind": "eval", "global_step": 40, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15430139999989478}
+{"kind": "train", "global_step": 41, "loss": 0.10413815826177597, "lr": 4.986111111111111e-05}
+{"kind": "train", "global_step": 42, "loss": 0.03635700047016144, "lr": 4.972222222222223e-05}
+{"kind": "train", "global_step": 43, "loss": 2.0680699348449707, "lr": 4.958333333333334e-05}
+{"kind": "train", "global_step": 44, "loss": 0.3486802279949188, "lr": 4.9444444444444446e-05}
+{"kind": "train", "global_step": 45, "loss": 0.06254533678293228, "lr": 4.930555555555556e-05}
+{"kind": "train", "global_step": 46, "loss": 0.1519428938627243, "lr": 4.9166666666666665e-05}
+{"kind": "train", "global_step": 47, "loss": 0.2809317708015442, "lr": 4.902777777777778e-05}
+{"kind": "train", "global_step": 48, "loss": 0.051669538021087646, "lr": 4.888888888888889e-05}
+{"kind": "eval", "global_step": 48, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1616241000001537}
+{"kind": "train", "global_step": 49, "loss": 0.13318395614624023, "lr": 4.875e-05}
+{"kind": "train", "global_step": 50, "loss": 0.32844415307044983, "lr": 4.8611111111111115e-05}
+{"kind": "train", "global_step": 51, "loss": 0.0384928397834301, "lr": 4.8472222222222224e-05}
+{"kind": "train", "global_step": 52, "loss": 0.24984924495220184, "lr": 4.8333333333333334e-05}
+{"kind": "train", "global_step": 53, "loss": 0.035692762583494186, "lr": 4.819444444444445e-05}
+{"kind": "train", "global_step": 54, "loss": 0.0336751751601696, "lr": 4.805555555555556e-05}
+{"kind": "train", "global_step": 55, "loss": 1.9514354467391968, "lr": 4.791666666666667e-05}
+{"kind": "train", "global_step": 56, "loss": 0.22223734855651855, "lr": 4.7777777777777784e-05}
+{"kind": "eval", "global_step": 56, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.16072880000047007}
+{"kind": "train", "global_step": 57, "loss": 0.21805760264396667, "lr": 4.7638888888888887e-05}
+{"kind": "train", "global_step": 58, "loss": 1.2142611742019653, "lr": 4.75e-05}
+{"kind": "train", "global_step": 59, "loss": 0.04979435354471207, "lr": 4.736111111111111e-05}
+{"kind": "train", "global_step": 60, "loss": 0.03124162182211876, "lr": 4.722222222222222e-05}
+{"kind": "eval", "global_step": 60, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15852170000016486}
+{"kind": "train", "global_step": 61, "loss": 0.03027648851275444, "lr": 4.708333333333334e-05}
+{"kind": "train", "global_step": 62, "loss": 0.11798851191997528, "lr": 4.6944444444444446e-05}
+{"kind": "train", "global_step": 63, "loss": 0.36586976051330566, "lr": 4.6805555555555556e-05}
+{"kind": "train", "global_step": 64, "loss": 0.17141523957252502, "lr": 4.666666666666667e-05}
+{"kind": "eval", "global_step": 64, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15786670000034064}
+{"kind": "train", "global_step": 65, "loss": 0.026721982285380363, "lr": 4.652777777777778e-05}
+{"kind": "train", "global_step": 66, "loss": 1.8299444913864136, "lr": 4.638888888888889e-05}
+{"kind": "train", "global_step": 67, "loss": 0.029912957921624184, "lr": 4.6250000000000006e-05}
+{"kind": "train", "global_step": 68, "loss": 0.32002514600753784, "lr": 4.6111111111111115e-05}
+{"kind": "train", "global_step": 69, "loss": 0.25780633091926575, "lr": 4.5972222222222225e-05}
+{"kind": "train", "global_step": 70, "loss": 0.14615555107593536, "lr": 4.5833333333333334e-05}
+{"kind": "train", "global_step": 71, "loss": 0.10683373361825943, "lr": 4.569444444444444e-05}
+{"kind": "train", "global_step": 72, "loss": 0.05215796083211899, "lr": 4.555555555555556e-05}
+{"kind": "eval", "global_step": 72, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15823100000034174}
+{"kind": "train", "global_step": 73, "loss": 1.4199421405792236, "lr": 4.541666666666667e-05}
+{"kind": "train", "global_step": 74, "loss": 0.060731783509254456, "lr": 4.527777777777778e-05}
+{"kind": "train", "global_step": 75, "loss": 0.19072113931179047, "lr": 4.5138888888888894e-05}
+{"kind": "train", "global_step": 76, "loss": 0.038564860820770264, "lr": 4.5e-05}
+{"kind": "train", "global_step": 77, "loss": 0.2821904122829437, "lr": 4.486111111111111e-05}
+{"kind": "train", "global_step": 78, "loss": 0.03358680382370949, "lr": 4.472222222222223e-05}
+{"kind": "train", "global_step": 79, "loss": 0.2318277508020401, "lr": 4.458333333333334e-05}
+{"kind": "train", "global_step": 80, "loss": 0.02962646447122097, "lr": 4.4444444444444447e-05}
+{"kind": "eval", "global_step": 80, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.16119280000020808}
+{"kind": "train", "global_step": 81, "loss": 0.4325222373008728, "lr": 4.4305555555555556e-05}
+{"kind": "train", "global_step": 82, "loss": 0.187285378575325, "lr": 4.4166666666666665e-05}
+{"kind": "train", "global_step": 83, "loss": 0.1434958130121231, "lr": 4.402777777777778e-05}
+{"kind": "train", "global_step": 84, "loss": 0.05426687002182007, "lr": 4.388888888888889e-05}
+{"kind": "train", "global_step": 85, "loss": 1.60024893283844, "lr": 4.375e-05}
+{"kind": "train", "global_step": 86, "loss": 0.040250543504953384, "lr": 4.3611111111111116e-05}
+{"kind": "train", "global_step": 87, "loss": 0.03720950335264206, "lr": 4.3472222222222225e-05}
+{"kind": "train", "global_step": 88, "loss": 0.029348615556955338, "lr": 4.3333333333333334e-05}
+{"kind": "eval", "global_step": 88, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.170185500000116}
+{"kind": "train", "global_step": 89, "loss": 1.8141061067581177, "lr": 4.319444444444445e-05}
+{"kind": "train", "global_step": 90, "loss": 0.3435613811016083, "lr": 4.305555555555556e-05}
+{"kind": "train", "global_step": 91, "loss": 0.2574577033519745, "lr": 4.291666666666667e-05}
+{"kind": "train", "global_step": 92, "loss": 0.023632002994418144, "lr": 4.277777777777778e-05}
+{"kind": "train", "global_step": 93, "loss": 0.10208731889724731, "lr": 4.263888888888889e-05}
+{"kind": "train", "global_step": 94, "loss": 0.04788373410701752, "lr": 4.25e-05}
+{"kind": "train", "global_step": 95, "loss": 0.03133425861597061, "lr": 4.236111111111111e-05}
+{"kind": "train", "global_step": 96, "loss": 0.1706092357635498, "lr": 4.222222222222222e-05}
+{"kind": "eval", "global_step": 96, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1655044999997699}
+{"kind": "train", "global_step": 97, "loss": 0.2529236674308777, "lr": 4.208333333333334e-05}
+{"kind": "train", "global_step": 98, "loss": 0.022776637226343155, "lr": 4.194444444444445e-05}
+{"kind": "train", "global_step": 99, "loss": 0.018698744475841522, "lr": 4.1805555555555556e-05}
+{"kind": "train", "global_step": 100, "loss": 0.12294918298721313, "lr": 4.166666666666667e-05}
+{"kind": "eval", "global_step": 100, "val_f1": 0.07433820702819496, "val_macro_f1": 0.07433820702819496, "val_micro_f1": 0.9349783261087029, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9663966913665345, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1547550000004776}
+{"kind": "train", "global_step": 101, "loss": 0.0869925394654274, "lr": 4.152777777777778e-05}
+{"kind": "train", "global_step": 102, "loss": 0.058084119111299515, "lr": 4.138888888888889e-05}
+{"kind": "train", "global_step": 103, "loss": 1.2888987064361572, "lr": 4.125e-05}
+{"kind": "train", "global_step": 104, "loss": 0.1513281613588333, "lr": 4.111111111111111e-05}
+{"kind": "eval", "global_step": 104, "val_f1": 0.1280630690007985, "val_macro_f1": 0.1280630690007985, "val_micro_f1": 0.9503167722574192, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.6910569105691057, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9737629864412749, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1575557000005574}
+{"kind": "train", "global_step": 105, "loss": 0.06589386612176895, "lr": 4.0972222222222225e-05}
+{"kind": "train", "global_step": 106, "loss": 0.10849874466657639, "lr": 4.0833333333333334e-05}
+{"kind": "train", "global_step": 107, "loss": 0.03138062730431557, "lr": 4.0694444444444444e-05}
+{"kind": "train", "global_step": 108, "loss": 0.07259366661310196, "lr": 4.055555555555556e-05}
+{"kind": "train", "global_step": 109, "loss": 1.3811839818954468, "lr": 4.041666666666667e-05}
+{"kind": "train", "global_step": 110, "loss": 0.40973061323165894, "lr": 4.027777777777778e-05}
+{"kind": "train", "global_step": 111, "loss": 0.019256005063652992, "lr": 4.0138888888888894e-05}
+{"kind": "train", "global_step": 112, "loss": 0.023992547765374184, "lr": 4e-05}
+{"kind": "eval", "global_step": 112, "val_f1": 0.08720350600257551, "val_macro_f1": 0.08720350600257551, "val_micro_f1": 0.938646215405135, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.16541353383458646, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9682320441988951, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.16679389999990235}
+{"kind": "train", "global_step": 113, "loss": 0.07723277807235718, "lr": 3.986111111111111e-05}
+{"kind": "train", "global_step": 114, "loss": 0.016824575141072273, "lr": 3.972222222222222e-05}
+{"kind": "train", "global_step": 115, "loss": 0.17601604759693146, "lr": 3.958333333333333e-05}
+{"kind": "train", "global_step": 116, "loss": 0.08549700677394867, "lr": 3.944444444444445e-05}
+{"kind": "train", "global_step": 117, "loss": 0.13893388211727142, "lr": 3.9305555555555556e-05}
+{"kind": "train", "global_step": 118, "loss": 0.1034131571650505, "lr": 3.9166666666666665e-05}
+{"kind": "train", "global_step": 119, "loss": 1.3643319606781006, "lr": 3.902777777777778e-05}
+{"kind": "train", "global_step": 120, "loss": 0.10868501663208008, "lr": 3.888888888888889e-05}
+{"kind": "eval", "global_step": 120, "val_f1": 0.13147960219200325, "val_macro_f1": 0.13147960219200325, "val_micro_f1": 0.9543181060353451, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.7333333333333333, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9759014951627089, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15857529999993858}
+{"kind": "train", "global_step": 121, "loss": 0.03501701354980469, "lr": 3.875e-05}
+{"kind": "train", "global_step": 122, "loss": 0.017906244844198227, "lr": 3.8611111111111116e-05}
+{"kind": "train", "global_step": 123, "loss": 0.17928558588027954, "lr": 3.8472222222222225e-05}
+{"kind": "train", "global_step": 124, "loss": 0.12432694435119629, "lr": 3.8333333333333334e-05}
+{"kind": "train", "global_step": 125, "loss": 0.011467386968433857, "lr": 3.8194444444444444e-05}
+{"kind": "train", "global_step": 126, "loss": 0.06236961483955383, "lr": 3.805555555555555e-05}
+{"kind": "train", "global_step": 127, "loss": 0.11813913285732269, "lr": 3.791666666666667e-05}
+{"kind": "train", "global_step": 128, "loss": 1.0850189924240112, "lr": 3.777777777777778e-05}
+{"kind": "eval", "global_step": 128, "val_f1": 0.12861401881768247, "val_macro_f1": 0.12861401881768247, "val_micro_f1": 0.9516505501833945, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.6974789915966386, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9745032530332337, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1673784999993586}
+{"kind": "train", "global_step": 129, "loss": 0.04248858988285065, "lr": 3.763888888888889e-05}
+{"kind": "train", "global_step": 130, "loss": 0.08387260884046555, "lr": 3.7500000000000003e-05}
+{"kind": "train", "global_step": 131, "loss": 0.12060175836086273, "lr": 3.736111111111111e-05}
+{"kind": "train", "global_step": 132, "loss": 0.13931821286678314, "lr": 3.722222222222222e-05}
+{"kind": "train", "global_step": 133, "loss": 0.050020378082990646, "lr": 3.708333333333334e-05}
+{"kind": "train", "global_step": 134, "loss": 0.009863404557108879, "lr": 3.694444444444445e-05}
+{"kind": "train", "global_step": 135, "loss": 1.205348014831543, "lr": 3.6805555555555556e-05}
+{"kind": "train", "global_step": 136, "loss": 0.06639210134744644, "lr": 3.6666666666666666e-05}
+{"kind": "eval", "global_step": 136, "val_f1": 0.144375099730517, "val_macro_f1": 0.144375099730517, "val_micro_f1": 0.9669889963321107, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.8943089430894309, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9825673534072901, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15884439999990718}
+{"kind": "train", "global_step": 137, "loss": 0.08758848160505295, "lr": 3.6527777777777775e-05}
+{"kind": "train", "global_step": 138, "loss": 0.8609967231750488, "lr": 3.638888888888889e-05}
+{"kind": "train", "global_step": 139, "loss": 0.1352529227733612, "lr": 3.625e-05}
+{"kind": "train", "global_step": 140, "loss": 0.00827649887651205, "lr": 3.611111111111111e-05}
+{"kind": "eval", "global_step": 140, "val_f1": 0.13684642759375856, "val_macro_f1": 0.13684642759375856, "val_micro_f1": 0.9579859953317773, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.8, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9790035587188612, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15647960000023886}
+{"kind": "train", "global_step": 141, "loss": 0.01045266818255186, "lr": 3.5972222222222225e-05}
+{"kind": "train", "global_step": 142, "loss": 0.3133181929588318, "lr": 3.5833333333333335e-05}
+{"kind": "train", "global_step": 143, "loss": 0.008648460730910301, "lr": 3.5694444444444444e-05}
+{"kind": "train", "global_step": 144, "loss": 0.044108301401138306, "lr": 3.555555555555556e-05}
+{"kind": "eval", "global_step": 144, "val_f1": 0.14701745854723153, "val_macro_f1": 0.14701745854723153, "val_micro_f1": 0.9699899966655552, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.927038626609442, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9841883345045678, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15930519999983517}
+{"kind": "train", "global_step": 145, "loss": 0.6701974868774414, "lr": 3.541666666666667e-05}
+{"kind": "train", "global_step": 146, "loss": 0.0367184653878212, "lr": 3.527777777777778e-05}
+{"kind": "train", "global_step": 147, "loss": 0.008007253520190716, "lr": 3.513888888888889e-05}
+{"kind": "train", "global_step": 148, "loss": 0.07169006764888763, "lr": 3.5e-05}
+{"kind": "train", "global_step": 149, "loss": 0.07128516584634781, "lr": 3.486111111111111e-05}
+{"kind": "train", "global_step": 150, "loss": 0.006993785034865141, "lr": 3.472222222222222e-05}
+{"kind": "train", "global_step": 151, "loss": 0.015936538577079773, "lr": 3.458333333333333e-05}
+{"kind": "train", "global_step": 152, "loss": 0.139322891831398, "lr": 3.444444444444445e-05}
+{"kind": "eval", "global_step": 152, "val_f1": 0.13794630775870528, "val_macro_f1": 0.13794630775870528, "val_micro_f1": 0.9573191063687896, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.8160535117056856, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.9772484891574831, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1627240999996502}
+{"kind": "train", "global_step": 153, "loss": 0.008864863775670528, "lr": 3.430555555555556e-05}
+{"kind": "train", "global_step": 154, "loss": 0.080660380423069, "lr": 3.4166666666666666e-05}
+{"kind": "train", "global_step": 155, "loss": 0.0916728526353836, "lr": 3.402777777777778e-05}
+{"kind": "train", "global_step": 156, "loss": 0.005357722286134958, "lr": 3.388888888888889e-05}
+{"kind": "train", "global_step": 157, "loss": 0.04700135067105293, "lr": 3.375000000000001e-05}
+{"kind": "train", "global_step": 158, "loss": 0.037531640380620956, "lr": 3.3611111111111116e-05}
+{"kind": "train", "global_step": 159, "loss": 0.022253230214118958, "lr": 3.347222222222222e-05}
+{"kind": "train", "global_step": 160, "loss": 0.3597843647003174, "lr": 3.3333333333333335e-05}
+{"kind": "eval", "global_step": 160, "val_f1": 0.19118068661754337, "val_macro_f1": 0.19118068661754337, "val_micro_f1": 0.9809936645548516, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.959349593495935, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.5360824742268041, "val_f1_paragraph": 0.9899168583053246, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.16088310000031925}
+{"kind": "train", "global_step": 161, "loss": 0.03511184826493263, "lr": 3.3194444444444444e-05}
+{"kind": "train", "global_step": 162, "loss": 0.3923799693584442, "lr": 3.3055555555555553e-05}
+{"kind": "train", "global_step": 163, "loss": 0.0048025972209870815, "lr": 3.291666666666667e-05}
+{"kind": "train", "global_step": 164, "loss": 0.008090653456747532, "lr": 3.277777777777778e-05}
+{"kind": "train", "global_step": 165, "loss": 0.03552577272057533, "lr": 3.263888888888889e-05}
+{"kind": "train", "global_step": 166, "loss": 0.018739094957709312, "lr": 3.2500000000000004e-05}
+{"kind": "train", "global_step": 167, "loss": 0.04424089565873146, "lr": 3.236111111111111e-05}
+{"kind": "train", "global_step": 168, "loss": 0.007661827374249697, "lr": 3.222222222222223e-05}
+{"kind": "eval", "global_step": 168, "val_f1": 0.2213435417012755, "val_macro_f1": 0.2213435417012755, "val_micro_f1": 0.991997332444148, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.9494163424124513, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.9323308270676691, "val_f1_paragraph": 0.995718872636461, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15991530000064813}
+{"kind": "train", "global_step": 169, "loss": 0.016746122390031815, "lr": 3.208333333333334e-05}
+{"kind": "train", "global_step": 170, "loss": 0.03287952020764351, "lr": 3.194444444444444e-05}
+{"kind": "train", "global_step": 171, "loss": 0.014631359837949276, "lr": 3.180555555555556e-05}
+{"kind": "train", "global_step": 172, "loss": 0.010326008312404156, "lr": 3.1666666666666666e-05}
+{"kind": "train", "global_step": 173, "loss": 0.037665676325559616, "lr": 3.1527777777777775e-05}
+{"kind": "train", "global_step": 174, "loss": 0.0037522679194808006, "lr": 3.138888888888889e-05}
+{"kind": "train", "global_step": 175, "loss": 0.579842209815979, "lr": 3.125e-05}
+{"kind": "train", "global_step": 176, "loss": 0.043463997542858124, "lr": 3.111111111111111e-05}
+{"kind": "eval", "global_step": 176, "val_f1": 0.2080217722673644, "val_macro_f1": 0.2080217722673644, "val_micro_f1": 0.98432810936979, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.8959276018099548, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.8166666666666667, "val_f1_paragraph": 0.9916887709991158, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1572004999998171}
+{"kind": "train", "global_step": 177, "loss": 0.009072496555745602, "lr": 3.0972222222222226e-05}
+{"kind": "train", "global_step": 178, "loss": 0.04340258240699768, "lr": 3.0833333333333335e-05}
+{"kind": "train", "global_step": 179, "loss": 0.040336091071367264, "lr": 3.069444444444445e-05}
+{"kind": "train", "global_step": 180, "loss": 0.004779738374054432, "lr": 3.055555555555556e-05}
+{"kind": "eval", "global_step": 180, "val_f1": 0.22919151712804184, "val_macro_f1": 0.22919151712804184, "val_micro_f1": 0.9979993331110371, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.9875518672199171, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.993006993006993, "val_f1_paragraph": 0.9989308624376336, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.16838690000076895}
+{"kind": "train", "global_step": 181, "loss": 0.0033986123744398355, "lr": 3.0416666666666666e-05}
+{"kind": "train", "global_step": 182, "loss": 0.17410919070243835, "lr": 3.0277777777777776e-05}
+{"kind": "train", "global_step": 183, "loss": 0.030796635895967484, "lr": 3.0138888888888888e-05}
+{"kind": "train", "global_step": 184, "loss": 0.003808035980910063, "lr": 3e-05}
+{"kind": "eval", "global_step": 184, "val_f1": 0.22491587217191078, "val_macro_f1": 0.22491587217191078, "val_micro_f1": 0.9949983327775925, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.9799196787148594, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.9466666666666667, "val_f1_paragraph": 0.9973199928533143, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1640581999999995}
+{"kind": "train", "global_step": 185, "loss": 0.11688307672739029, "lr": 2.9861111111111113e-05}
+{"kind": "train", "global_step": 186, "loss": 0.00389853585511446, "lr": 2.9722222222222223e-05}
+{"kind": "train", "global_step": 187, "loss": 0.003819591598585248, "lr": 2.9583333333333335e-05}
+{"kind": "train", "global_step": 188, "loss": 0.03315679728984833, "lr": 2.9444444444444448e-05}
+{"kind": "train", "global_step": 189, "loss": 0.0031406586058437824, "lr": 2.9305555555555557e-05}
+{"kind": "train", "global_step": 190, "loss": 0.020718753337860107, "lr": 2.916666666666667e-05}
+{"kind": "train", "global_step": 191, "loss": 0.0032623440492898226, "lr": 2.9027777777777782e-05}
+{"kind": "train", "global_step": 192, "loss": 0.03985392302274704, "lr": 2.8888888888888888e-05}
+{"kind": "eval", "global_step": 192, "val_f1": 0.2066733865452395, "val_macro_f1": 0.2066733865452395, "val_micro_f1": 0.9879959986662221, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.9958847736625515, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.6972477064220184, "val_f1_paragraph": 0.9936215450035436, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15811670000039157}
+{"kind": "train", "global_step": 193, "loss": 0.006728245876729488, "lr": 2.8749999999999997e-05}
+{"kind": "train", "global_step": 194, "loss": 0.7170220017433167, "lr": 2.861111111111111e-05}
+{"kind": "train", "global_step": 195, "loss": 0.019316792488098145, "lr": 2.8472222222222223e-05}
+{"kind": "train", "global_step": 196, "loss": 0.035542067140340805, "lr": 2.8333333333333335e-05}
+{"kind": "train", "global_step": 197, "loss": 0.0028608154971152544, "lr": 2.8194444444444445e-05}
+{"kind": "train", "global_step": 198, "loss": 0.0028215006459504366, "lr": 2.8055555555555557e-05}
+{"kind": "train", "global_step": 199, "loss": 0.0028891563415527344, "lr": 2.791666666666667e-05}
+{"kind": "train", "global_step": 200, "loss": 0.027333267033100128, "lr": 2.777777777777778e-05}
+{"kind": "eval", "global_step": 200, "val_f1": 0.23041154689306137, "val_macro_f1": 0.23041154689306137, "val_micro_f1": 0.9989996665555185, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.9958847736625515, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9994653359472465, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15705520000028628}
+{"kind": "train", "global_step": 201, "loss": 0.004819544497877359, "lr": 2.7638888888888892e-05}
+{"kind": "train", "global_step": 202, "loss": 0.0028096528258174658, "lr": 2.7500000000000004e-05}
+{"kind": "train", "global_step": 203, "loss": 0.0028145432006567717, "lr": 2.7361111111111114e-05}
+{"kind": "train", "global_step": 204, "loss": 0.007328388746827841, "lr": 2.7222222222222223e-05}
+{"kind": "train", "global_step": 205, "loss": 0.07656975835561752, "lr": 2.7083333333333332e-05}
+{"kind": "train", "global_step": 206, "loss": 0.015074699185788631, "lr": 2.6944444444444445e-05}
+{"kind": "train", "global_step": 207, "loss": 0.04935764521360397, "lr": 2.6805555555555557e-05}
+{"kind": "train", "global_step": 208, "loss": 0.0029518590308725834, "lr": 2.6666666666666667e-05}
+{"kind": "eval", "global_step": 208, "val_f1": 0.2304141163576255, "val_macro_f1": 0.2304141163576255, "val_micro_f1": 0.9989996665555185, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.9959183673469387, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9994651453021929, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1643039000000499}
+{"kind": "train", "global_step": 209, "loss": 0.01124645210802555, "lr": 2.652777777777778e-05}
+{"kind": "train", "global_step": 210, "loss": 0.05135326460003853, "lr": 2.6388888888888892e-05}
+{"kind": "train", "global_step": 211, "loss": 0.0032885726541280746, "lr": 2.625e-05}
+{"kind": "train", "global_step": 212, "loss": 0.0025748400948941708, "lr": 2.6111111111111114e-05}
+{"kind": "train", "global_step": 213, "loss": 0.0062947324477136135, "lr": 2.5972222222222226e-05}
+{"kind": "train", "global_step": 214, "loss": 0.01181560754776001, "lr": 2.5833333333333336e-05}
+{"kind": "train", "global_step": 215, "loss": 0.031988393515348434, "lr": 2.5694444444444445e-05}
+{"kind": "train", "global_step": 216, "loss": 0.0061968970112502575, "lr": 2.5555555555555554e-05}
+{"kind": "eval", "global_step": 216, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1592278999996779}
+{"kind": "train", "global_step": 217, "loss": 0.0022344833705574274, "lr": 2.5416666666666667e-05}
+{"kind": "train", "global_step": 218, "loss": 0.040997132658958435, "lr": 2.527777777777778e-05}
+{"kind": "train", "global_step": 219, "loss": 0.003126109018921852, "lr": 2.513888888888889e-05}
+{"kind": "train", "global_step": 220, "loss": 0.004635821096599102, "lr": 2.5e-05}
+{"kind": "eval", "global_step": 220, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1665818000001309}
+{"kind": "train", "global_step": 221, "loss": 0.0022288996260613203, "lr": 2.4861111111111114e-05}
+{"kind": "train", "global_step": 222, "loss": 0.0029687511269003153, "lr": 2.4722222222222223e-05}
+{"kind": "train", "global_step": 223, "loss": 0.002271938370540738, "lr": 2.4583333333333332e-05}
+{"kind": "train", "global_step": 224, "loss": 0.020805519074201584, "lr": 2.4444444444444445e-05}
+{"kind": "eval", "global_step": 224, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1595683999994435}
+{"kind": "train", "global_step": 225, "loss": 0.0023480053059756756, "lr": 2.4305555555555558e-05}
+{"kind": "train", "global_step": 226, "loss": 0.00437511783093214, "lr": 2.4166666666666667e-05}
+{"kind": "train", "global_step": 227, "loss": 0.012144254520535469, "lr": 2.402777777777778e-05}
+{"kind": "train", "global_step": 228, "loss": 0.0026535745710134506, "lr": 2.3888888888888892e-05}
+{"kind": "train", "global_step": 229, "loss": 0.0254256222397089, "lr": 2.375e-05}
+{"kind": "train", "global_step": 230, "loss": 0.03327623009681702, "lr": 2.361111111111111e-05}
+{"kind": "train", "global_step": 231, "loss": 0.0022041108459234238, "lr": 2.3472222222222223e-05}
+{"kind": "train", "global_step": 232, "loss": 0.003498608013615012, "lr": 2.3333333333333336e-05}
+{"kind": "eval", "global_step": 232, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15796899999986636}
+{"kind": "train", "global_step": 233, "loss": 0.0044082640670239925, "lr": 2.3194444444444445e-05}
+{"kind": "train", "global_step": 234, "loss": 0.002208325546234846, "lr": 2.3055555555555558e-05}
+{"kind": "train", "global_step": 235, "loss": 0.0022560765501111746, "lr": 2.2916666666666667e-05}
+{"kind": "train", "global_step": 236, "loss": 0.014179457910358906, "lr": 2.277777777777778e-05}
+{"kind": "train", "global_step": 237, "loss": 0.03049127757549286, "lr": 2.263888888888889e-05}
+{"kind": "train", "global_step": 238, "loss": 0.0032594059593975544, "lr": 2.25e-05}
+{"kind": "train", "global_step": 239, "loss": 0.002117772586643696, "lr": 2.2361111111111114e-05}
+{"kind": "train", "global_step": 240, "loss": 0.002141997218132019, "lr": 2.2222222222222223e-05}
+{"kind": "eval", "global_step": 240, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15549420000024838}
+{"kind": "train", "global_step": 241, "loss": 0.0019889632239937782, "lr": 2.2083333333333333e-05}
+{"kind": "train", "global_step": 242, "loss": 0.0027369880117475986, "lr": 2.1944444444444445e-05}
+{"kind": "train", "global_step": 243, "loss": 0.016833551228046417, "lr": 2.1805555555555558e-05}
+{"kind": "train", "global_step": 244, "loss": 0.0023976473603397608, "lr": 2.1666666666666667e-05}
+{"kind": "train", "global_step": 245, "loss": 0.00347009371034801, "lr": 2.152777777777778e-05}
+{"kind": "train", "global_step": 246, "loss": 0.0019397102296352386, "lr": 2.138888888888889e-05}
+{"kind": "train", "global_step": 247, "loss": 0.02160186506807804, "lr": 2.125e-05}
+{"kind": "train", "global_step": 248, "loss": 0.0019691945053637028, "lr": 2.111111111111111e-05}
+{"kind": "eval", "global_step": 248, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1563849999993181}
+{"kind": "train", "global_step": 249, "loss": 0.0017963382415473461, "lr": 2.0972222222222223e-05}
+{"kind": "train", "global_step": 250, "loss": 0.014994612894952297, "lr": 2.0833333333333336e-05}
+{"kind": "train", "global_step": 251, "loss": 0.002529679797589779, "lr": 2.0694444444444445e-05}
+{"kind": "train", "global_step": 252, "loss": 0.0031949696131050587, "lr": 2.0555555555555555e-05}
+{"kind": "train", "global_step": 253, "loss": 0.0017930897884070873, "lr": 2.0416666666666667e-05}
+{"kind": "train", "global_step": 254, "loss": 0.002333158627152443, "lr": 2.027777777777778e-05}
+{"kind": "train", "global_step": 255, "loss": 0.0017725308425724506, "lr": 2.013888888888889e-05}
+{"kind": "train", "global_step": 256, "loss": 0.01606801152229309, "lr": 2e-05}
+{"kind": "eval", "global_step": 256, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.16122119999999995}
+{"kind": "train", "global_step": 257, "loss": 0.003578952979296446, "lr": 1.986111111111111e-05}
+{"kind": "train", "global_step": 258, "loss": 0.0017189269419759512, "lr": 1.9722222222222224e-05}
+{"kind": "train", "global_step": 259, "loss": 0.0016397476429119706, "lr": 1.9583333333333333e-05}
+{"kind": "train", "global_step": 260, "loss": 0.019532006233930588, "lr": 1.9444444444444445e-05}
+{"kind": "eval", "global_step": 260, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15561590000015713}
+{"kind": "train", "global_step": 261, "loss": 0.0016730517381802201, "lr": 1.9305555555555558e-05}
+{"kind": "train", "global_step": 262, "loss": 0.003218892030417919, "lr": 1.9166666666666667e-05}
+{"kind": "train", "global_step": 263, "loss": 0.010720186866819859, "lr": 1.9027777777777776e-05}
+{"kind": "train", "global_step": 264, "loss": 0.0016384870978072286, "lr": 1.888888888888889e-05}
+{"kind": "eval", "global_step": 264, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15937020000001212}
+{"kind": "train", "global_step": 265, "loss": 0.009920520707964897, "lr": 1.8750000000000002e-05}
+{"kind": "train", "global_step": 266, "loss": 0.0015898153651505709, "lr": 1.861111111111111e-05}
+{"kind": "train", "global_step": 267, "loss": 0.0029333338607102633, "lr": 1.8472222222222224e-05}
+{"kind": "train", "global_step": 268, "loss": 0.02181311510503292, "lr": 1.8333333333333333e-05}
+{"kind": "train", "global_step": 269, "loss": 0.0015952183166518807, "lr": 1.8194444444444445e-05}
+{"kind": "train", "global_step": 270, "loss": 0.001921469927765429, "lr": 1.8055555555555555e-05}
+{"kind": "train", "global_step": 271, "loss": 0.0019198193913325667, "lr": 1.7916666666666667e-05}
+{"kind": "train", "global_step": 272, "loss": 0.002356623997911811, "lr": 1.777777777777778e-05}
+{"kind": "eval", "global_step": 272, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15776829999958863}
+{"kind": "train", "global_step": 273, "loss": 0.0015981325414031744, "lr": 1.763888888888889e-05}
+{"kind": "train", "global_step": 274, "loss": 0.001862067962065339, "lr": 1.75e-05}
+{"kind": "train", "global_step": 275, "loss": 0.002196893561631441, "lr": 1.736111111111111e-05}
+{"kind": "train", "global_step": 276, "loss": 0.0025025911163538694, "lr": 1.7222222222222224e-05}
+{"kind": "train", "global_step": 277, "loss": 0.0015584612265229225, "lr": 1.7083333333333333e-05}
+{"kind": "train", "global_step": 278, "loss": 0.011266586370766163, "lr": 1.6944444444444446e-05}
+{"kind": "train", "global_step": 279, "loss": 0.001664474606513977, "lr": 1.6805555555555558e-05}
+{"kind": "train", "global_step": 280, "loss": 0.012357661500573158, "lr": 1.6666666666666667e-05}
+{"kind": "eval", "global_step": 280, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.157310000000507}
+{"kind": "train", "global_step": 281, "loss": 0.0014988479670137167, "lr": 1.6527777777777777e-05}
+{"kind": "train", "global_step": 282, "loss": 0.0031299591064453125, "lr": 1.638888888888889e-05}
+{"kind": "train", "global_step": 283, "loss": 0.0015362692065536976, "lr": 1.6250000000000002e-05}
+{"kind": "train", "global_step": 284, "loss": 0.0017328010872006416, "lr": 1.6111111111111115e-05}
+{"kind": "train", "global_step": 285, "loss": 0.014405704103410244, "lr": 1.597222222222222e-05}
+{"kind": "train", "global_step": 286, "loss": 0.008930593729019165, "lr": 1.5833333333333333e-05}
+{"kind": "train", "global_step": 287, "loss": 0.001467870082706213, "lr": 1.5694444444444446e-05}
+{"kind": "train", "global_step": 288, "loss": 0.0015935235423967242, "lr": 1.5555555555555555e-05}
+{"kind": "eval", "global_step": 288, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.16096010000001115}
+{"kind": "train", "global_step": 289, "loss": 0.001501681748777628, "lr": 1.5416666666666668e-05}
+{"kind": "train", "global_step": 290, "loss": 0.00261859642341733, "lr": 1.527777777777778e-05}
+{"kind": "train", "global_step": 291, "loss": 0.0014178302371874452, "lr": 1.5138888888888888e-05}
+{"kind": "train", "global_step": 292, "loss": 0.00446882052347064, "lr": 1.5e-05}
+{"kind": "train", "global_step": 293, "loss": 0.0017181719886139035, "lr": 1.4861111111111111e-05}
+{"kind": "train", "global_step": 294, "loss": 0.0023775361478328705, "lr": 1.4722222222222224e-05}
+{"kind": "train", "global_step": 295, "loss": 0.018234021961688995, "lr": 1.4583333333333335e-05}
+{"kind": "train", "global_step": 296, "loss": 0.001387178897857666, "lr": 1.4444444444444444e-05}
+{"kind": "eval", "global_step": 296, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1639130000003206}
+{"kind": "train", "global_step": 297, "loss": 0.0014200382865965366, "lr": 1.4305555555555555e-05}
+{"kind": "train", "global_step": 298, "loss": 0.0013886349042877555, "lr": 1.4166666666666668e-05}
+{"kind": "train", "global_step": 299, "loss": 0.001428208313882351, "lr": 1.4027777777777779e-05}
+{"kind": "train", "global_step": 300, "loss": 0.013129337690770626, "lr": 1.388888888888889e-05}
+{"kind": "eval", "global_step": 300, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1555833000002167}
+{"kind": "train", "global_step": 301, "loss": 0.0015015602111816406, "lr": 1.3750000000000002e-05}
+{"kind": "train", "global_step": 302, "loss": 0.0018259549979120493, "lr": 1.3611111111111111e-05}
+{"kind": "train", "global_step": 303, "loss": 0.008057414554059505, "lr": 1.3472222222222222e-05}
+{"kind": "train", "global_step": 304, "loss": 0.003007972612977028, "lr": 1.3333333333333333e-05}
+{"kind": "eval", "global_step": 304, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.16210210000008374}
+{"kind": "train", "global_step": 305, "loss": 0.015126471407711506, "lr": 1.3194444444444446e-05}
+{"kind": "train", "global_step": 306, "loss": 0.0019970021676272154, "lr": 1.3055555555555557e-05}
+{"kind": "train", "global_step": 307, "loss": 0.001525361556559801, "lr": 1.2916666666666668e-05}
+{"kind": "train", "global_step": 308, "loss": 0.0013343066675588489, "lr": 1.2777777777777777e-05}
+{"kind": "train", "global_step": 309, "loss": 0.0017736026784405112, "lr": 1.263888888888889e-05}
+{"kind": "train", "global_step": 310, "loss": 0.0017697238363325596, "lr": 1.25e-05}
+{"kind": "train", "global_step": 311, "loss": 0.006933919619768858, "lr": 1.2361111111111112e-05}
+{"kind": "train", "global_step": 312, "loss": 0.0013292254880070686, "lr": 1.2222222222222222e-05}
+{"kind": "eval", "global_step": 312, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.16202089999933378}
+{"kind": "train", "global_step": 313, "loss": 0.0017527560703456402, "lr": 1.2083333333333333e-05}
+{"kind": "train", "global_step": 314, "loss": 0.0025525668170303106, "lr": 1.1944444444444446e-05}
+{"kind": "train", "global_step": 315, "loss": 0.0013184996787458658, "lr": 1.1805555555555555e-05}
+{"kind": "train", "global_step": 316, "loss": 0.011403568089008331, "lr": 1.1666666666666668e-05}
+{"kind": "train", "global_step": 317, "loss": 0.005996486637741327, "lr": 1.1527777777777779e-05}
+{"kind": "train", "global_step": 318, "loss": 0.001311594620347023, "lr": 1.138888888888889e-05}
+{"kind": "train", "global_step": 319, "loss": 0.0012717957142740488, "lr": 1.125e-05}
+{"kind": "train", "global_step": 320, "loss": 0.0012839301489293575, "lr": 1.1111111111111112e-05}
+{"kind": "eval", "global_step": 320, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15770590000010998}
+{"kind": "train", "global_step": 321, "loss": 0.0012952563120052218, "lr": 1.0972222222222223e-05}
+{"kind": "train", "global_step": 322, "loss": 0.001882913988083601, "lr": 1.0833333333333334e-05}
+{"kind": "train", "global_step": 323, "loss": 0.0016482436330989003, "lr": 1.0694444444444444e-05}
+{"kind": "train", "global_step": 324, "loss": 0.006419503595679998, "lr": 1.0555555555555555e-05}
+{"kind": "train", "global_step": 325, "loss": 0.010253947228193283, "lr": 1.0416666666666668e-05}
+{"kind": "train", "global_step": 326, "loss": 0.0022947434335947037, "lr": 1.0277777777777777e-05}
+{"kind": "train", "global_step": 327, "loss": 0.0012562533374875784, "lr": 1.013888888888889e-05}
+{"kind": "train", "global_step": 328, "loss": 0.0024117017164826393, "lr": 1e-05}
+{"kind": "eval", "global_step": 328, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15571769999951357}
+{"kind": "train", "global_step": 329, "loss": 0.0012860390124842525, "lr": 9.861111111111112e-06}
+{"kind": "train", "global_step": 330, "loss": 0.0012555705616250634, "lr": 9.722222222222223e-06}
+{"kind": "train", "global_step": 331, "loss": 0.0012846470344811678, "lr": 9.583333333333334e-06}
+{"kind": "train", "global_step": 332, "loss": 0.0023273946717381477, "lr": 9.444444444444445e-06}
+{"kind": "train", "global_step": 333, "loss": 0.0012469241628423333, "lr": 9.305555555555555e-06}
+{"kind": "train", "global_step": 334, "loss": 0.002006427152082324, "lr": 9.166666666666666e-06}
+{"kind": "train", "global_step": 335, "loss": 0.0015927632339298725, "lr": 9.027777777777777e-06}
+{"kind": "train", "global_step": 336, "loss": 0.014924431219696999, "lr": 8.88888888888889e-06}
+{"kind": "eval", "global_step": 336, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15413619999981165}
+{"kind": "train", "global_step": 337, "loss": 0.0016683286521583796, "lr": 8.75e-06}
+{"kind": "train", "global_step": 338, "loss": 0.0012242177035659552, "lr": 8.611111111111112e-06}
+{"kind": "train", "global_step": 339, "loss": 0.0016614047344774008, "lr": 8.472222222222223e-06}
+{"kind": "train", "global_step": 340, "loss": 0.005626605823636055, "lr": 8.333333333333334e-06}
+{"kind": "eval", "global_step": 340, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15616170000066631}
+{"kind": "train", "global_step": 341, "loss": 0.0017397113842889667, "lr": 8.194444444444445e-06}
+{"kind": "train", "global_step": 342, "loss": 0.014355001039803028, "lr": 8.055555555555557e-06}
+{"kind": "train", "global_step": 343, "loss": 0.0012467066990211606, "lr": 7.916666666666667e-06}
+{"kind": "train", "global_step": 344, "loss": 0.0019742599688470364, "lr": 7.777777777777777e-06}
+{"kind": "eval", "global_step": 344, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15595180000036635}
+{"kind": "train", "global_step": 345, "loss": 0.001900144387036562, "lr": 7.63888888888889e-06}
+{"kind": "train", "global_step": 346, "loss": 0.0012276234338060021, "lr": 7.5e-06}
+{"kind": "train", "global_step": 347, "loss": 0.01338172797113657, "lr": 7.361111111111112e-06}
+{"kind": "train", "global_step": 348, "loss": 0.0021613233257085085, "lr": 7.222222222222222e-06}
+{"kind": "train", "global_step": 349, "loss": 0.006196531932801008, "lr": 7.083333333333334e-06}
+{"kind": "train", "global_step": 350, "loss": 0.00128947664052248, "lr": 6.944444444444445e-06}
+{"kind": "train", "global_step": 351, "loss": 0.0020097459200769663, "lr": 6.805555555555556e-06}
+{"kind": "train", "global_step": 352, "loss": 0.0012085996568202972, "lr": 6.666666666666667e-06}
+{"kind": "eval", "global_step": 352, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1547389999996085}
+{"kind": "train", "global_step": 353, "loss": 0.0012181414058431983, "lr": 6.5277777777777784e-06}
+{"kind": "train", "global_step": 354, "loss": 0.0020498274825513363, "lr": 6.3888888888888885e-06}
+{"kind": "train", "global_step": 355, "loss": 0.0011911798501387239, "lr": 6.25e-06}
+{"kind": "train", "global_step": 356, "loss": 0.00192057597450912, "lr": 6.111111111111111e-06}
+{"kind": "train", "global_step": 357, "loss": 0.0019175977213308215, "lr": 5.972222222222223e-06}
+{"kind": "train", "global_step": 358, "loss": 0.012426122091710567, "lr": 5.833333333333334e-06}
+{"kind": "train", "global_step": 359, "loss": 0.0013473869767040014, "lr": 5.694444444444445e-06}
+{"kind": "train", "global_step": 360, "loss": 0.006213837768882513, "lr": 5.555555555555556e-06}
+{"kind": "eval", "global_step": 360, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15678190000016912}
+{"kind": "train", "global_step": 361, "loss": 0.0016145530389621854, "lr": 5.416666666666667e-06}
+{"kind": "train", "global_step": 362, "loss": 0.0013266950845718384, "lr": 5.277777777777778e-06}
+{"kind": "train", "global_step": 363, "loss": 0.0014946169685572386, "lr": 5.138888888888889e-06}
+{"kind": "train", "global_step": 364, "loss": 0.0011885720305144787, "lr": 5e-06}
+{"kind": "train", "global_step": 365, "loss": 0.0011978730326518416, "lr": 4.861111111111111e-06}
+{"kind": "train", "global_step": 366, "loss": 0.0021205120719969273, "lr": 4.722222222222222e-06}
+{"kind": "train", "global_step": 367, "loss": 0.010087648406624794, "lr": 4.583333333333333e-06}
+{"kind": "train", "global_step": 368, "loss": 0.007277299650013447, "lr": 4.444444444444445e-06}
+{"kind": "eval", "global_step": 368, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1535368999993807}
+{"kind": "train", "global_step": 369, "loss": 0.007662887219339609, "lr": 4.305555555555556e-06}
+{"kind": "train", "global_step": 370, "loss": 0.0016693148063495755, "lr": 4.166666666666667e-06}
+{"kind": "train", "global_step": 371, "loss": 0.001201485050842166, "lr": 4.027777777777779e-06}
+{"kind": "train", "global_step": 372, "loss": 0.0012845288729295135, "lr": 3.888888888888889e-06}
+{"kind": "train", "global_step": 373, "loss": 0.001506329863332212, "lr": 3.75e-06}
+{"kind": "train", "global_step": 374, "loss": 0.0011980816489085555, "lr": 3.611111111111111e-06}
+{"kind": "train", "global_step": 375, "loss": 0.012594522908329964, "lr": 3.4722222222222224e-06}
+{"kind": "train", "global_step": 376, "loss": 0.002130176406353712, "lr": 3.3333333333333333e-06}
+{"kind": "eval", "global_step": 376, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1558895999996821}
+{"kind": "train", "global_step": 377, "loss": 0.0018338786903768778, "lr": 3.1944444444444443e-06}
+{"kind": "train", "global_step": 378, "loss": 0.01239683572202921, "lr": 3.0555555555555556e-06}
+{"kind": "train", "global_step": 379, "loss": 0.002120227087289095, "lr": 2.916666666666667e-06}
+{"kind": "train", "global_step": 380, "loss": 0.0015767633449286222, "lr": 2.777777777777778e-06}
+{"kind": "eval", "global_step": 380, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.1570237999994788}
+{"kind": "train", "global_step": 381, "loss": 0.006188866216689348, "lr": 2.638888888888889e-06}
+{"kind": "train", "global_step": 382, "loss": 0.0011679858434945345, "lr": 2.5e-06}
+{"kind": "train", "global_step": 383, "loss": 0.0016176044009625912, "lr": 2.361111111111111e-06}
+{"kind": "train", "global_step": 384, "loss": 0.0011736707529053092, "lr": 2.2222222222222225e-06}
+{"kind": "eval", "global_step": 384, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15928030000031868}
+{"kind": "train", "global_step": 385, "loss": 0.0018721262458711863, "lr": 2.0833333333333334e-06}
+{"kind": "train", "global_step": 386, "loss": 0.0011900574900209904, "lr": 1.9444444444444444e-06}
+{"kind": "train", "global_step": 387, "loss": 0.00115021166857332, "lr": 1.8055555555555555e-06}
+{"kind": "train", "global_step": 388, "loss": 0.006133990362286568, "lr": 1.6666666666666667e-06}
+{"kind": "train", "global_step": 389, "loss": 0.0016753103118389845, "lr": 1.5277777777777778e-06}
+{"kind": "train", "global_step": 390, "loss": 0.008808842860162258, "lr": 1.388888888888889e-06}
+{"kind": "train", "global_step": 391, "loss": 0.001285960548557341, "lr": 1.25e-06}
+{"kind": "train", "global_step": 392, "loss": 0.0015147452941164374, "lr": 1.1111111111111112e-06}
+{"kind": "eval", "global_step": 392, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15570480000042153}
+{"kind": "train", "global_step": 393, "loss": 0.005190837662667036, "lr": 9.722222222222222e-07}
+{"kind": "train", "global_step": 394, "loss": 0.0013362199533730745, "lr": 8.333333333333333e-07}
+{"kind": "train", "global_step": 395, "loss": 0.0016303748125210404, "lr": 6.944444444444445e-07}
+{"kind": "train", "global_step": 396, "loss": 0.009104417636990547, "lr": 5.555555555555556e-07}
+{"kind": "train", "global_step": 397, "loss": 0.0017267568036913872, "lr": 4.1666666666666667e-07}
+{"kind": "train", "global_step": 398, "loss": 0.0021231514401733875, "lr": 2.777777777777778e-07}
+{"kind": "train", "global_step": 399, "loss": 0.0011422919342294335, "lr": 1.388888888888889e-07}
+{"kind": "train", "global_step": 400, "loss": 0.0011379178613424301, "lr": 0.0}
+{"kind": "eval", "global_step": 400, "val_f1": 0.23074180721239543, "val_macro_f1": 0.23074180721239543, "val_micro_f1": 0.9993331110370124, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 1.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 1.0, "val_f1_paragraph": 0.9996434937611408, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.15585680000003777}
