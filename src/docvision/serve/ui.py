@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import importlib.util
 import json
 import os
 import sys
@@ -32,6 +31,9 @@ _FIELD_COLORS = {
 _FEEDBACK_PATH = Path(
     os.environ.get("DOCVISION_FEEDBACK_PATH", "data/feedback/corrections.jsonl")
 )
+_EFFORT_PATH = Path(
+    os.environ.get("DOCVISION_REVIEW_EFFORT_PATH", "runs/review_effort.json")
+)
 _SOURCE_ROOT = str(Path(__file__).resolve().parents[2])
 if _SOURCE_ROOT not in sys.path:
     sys.path.insert(0, _SOURCE_ROOT)
@@ -56,6 +58,14 @@ def _read_feedback() -> list[dict[str, Any]]:
             if isinstance(record, dict):
                 records.append(record)
     return records
+
+
+def _review_effort_stages(path: Path = _EFFORT_PATH) -> dict[str, float]:
+    """Read ``{"stages": [{"name": ..., "corrections_per_document": ...}]}``."""
+    if not path.is_file():
+        return {}
+    stages = json.loads(path.read_text(encoding="utf-8"))["stages"]
+    return {stage["name"]: float(stage["corrections_per_document"]) for stage in stages}
 
 
 def _field_text(field: Any) -> str:
@@ -471,16 +481,13 @@ def _dashboard(st: Any) -> None:
     left, right = st.columns(2)
     with left:
         st.subheader("Review effort comparison")
-        module_name = "docvision.evaluation.review_effort"
-        if importlib.util.find_spec(module_name):
-            st.info(
-                "Evaluation module is available; connect its reported review-effort "
-                "metrics here before presenting measured comparisons."
-            )
+        stages = _review_effort_stages()
+        if stages:
+            st.bar_chart(stages, horizontal=True, sort=False)
+            st.caption("Corrections per document on the held-out validation receipts.")
         else:
             st.info(
-                "Review-effort measurements are not available in this checkout "
-                "(user#4 evaluation module is not present). No comparison is fabricated."
+                f"No measured comparison yet. It appears here once {_EFFORT_PATH} exists."
             )
     with right:
         st.subheader("Most corrected fields")
@@ -544,7 +551,11 @@ def main() -> None:
         "OCR engine", ("auto", "easyocr", "paddleocr", "tesseract")
     )
     threshold = st.sidebar.slider(
-        "Review threshold (τ)", min_value=0.0, max_value=1.0, value=0.80, step=0.01
+        "Review threshold (τ)",
+        min_value=0.0,
+        max_value=1.0,
+        value=float(os.environ.get("DOCVISION_REVIEW_TAU", "0.8")),
+        step=0.01,
     )
     st.sidebar.subheader("Validation rules")
     rules = {

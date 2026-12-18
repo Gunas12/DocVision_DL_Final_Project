@@ -4,6 +4,7 @@ from docvision.serve.ui import (
     _box_color,
     _corrections_per_document,
     _ocr_engine,
+    _review_effort_stages,
 )
 
 
@@ -43,3 +44,15 @@ def test_ocr_engine_is_loaded_once_per_backend():
 
     assert _ocr_engine(streamlit, "tesseract") is first
     assert _ocr_engine(streamlit, "easyocr") is not first
+
+
+def test_review_effort_stages_keep_their_order(tmp_path):
+    path = tmp_path / "review_effort.json"
+    assert _review_effort_stages(path) == {}
+    path.write_text(
+        '{"stages": [{"name": "Tagger", "corrections_per_document": 2},'
+        ' {"name": "+ rules", "corrections_per_document": 1.5}]}',
+        encoding="utf-8",
+    )
+
+    assert list(_review_effort_stages(path).items()) == [("Tagger", 2), ("+ rules", 1.5)]
