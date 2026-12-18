@@ -1,0 +1,164 @@
+{
+  "runs": [
+    {
+      "source": "trainer_log",
+      "name": "text_baseline_seed13",
+      "seed": 13,
+      "model": "text_baseline",
+      "ablation": {
+        "use_layout": false,
+        "use_image": false
+      },
+      "commits": [
+        "c6d9832276ee8c5d6e65b661614931e0e4a4f753"
+      ],
+      "best_logged_validation": {
+        "step": 1400,
+        "val_f1": 0.9676392572944297
+      }
+    },
+    {
+      "source": "trainer_log",
+      "name": "text_baseline_seed42",
+      "seed": 42,
+      "model": "text_baseline",
+      "ablation": {
+        "use_layout": false,
+        "use_image": false
+      },
+      "commits": [
+        "c6d9832276ee8c5d6e65b661614931e0e4a4f753"
+      ],
+      "best_logged_validation": {
+        "step": 1400,
+        "val_f1": 0.961456102783726
+      }
+    },
+    {
+      "source": "trainer_log",
+      "name": "text_baseline_seed2024",
+      "seed": 2024,
+      "model": "text_baseline",
+      "ablation": {
+        "use_layout": false,
+        "use_image": false
+      },
+      "commits": [
+        "c6d9832276ee8c5d6e65b661614931e0e4a4f753"
+      ],
+      "best_logged_validation": {
+        "step": 1200,
+        "val_f1": 0.9627263045793397
+      }
+    },
+    {
+      "source": "trainer_log",
+      "name": "layoutlmv3_seed13",
+      "seed": 13,
+      "model": "layoutlmv3",
+      "ablation": {
+        "use_layout": true,
+        "use_image": true,
+        "freeze_lower_layers": 0
+      },
+      "commits": [
+        "5c35c6991206e9d2f8a7fd1b0032f943b7b2e544"
+      ],
+      "best_logged_validation": {
+        "step": 1200,
+        "val_f1": 0.9706979222163028
+      }
+    },
+    {
+      "source": "trainer_log",
+      "name": "layoutlmv3_seed42",
+      "seed": 42,
+      "model": "layoutlmv3",
+      "ablation": {
+        "use_layout": true,
+        "use_image": true,
+        "freeze_lower_layers": 0
+      },
+      "commits": [
+        "5c35c6991206e9d2f8a7fd1b0032f943b7b2e544"
+      ],
+      "best_logged_validation": {
+        "step": 800,
+        "val_f1": 0.9689174705251876
+      }
+    },
+    {
+      "source": "trainer_log",
+      "name": "layoutlmv3_seed2024",
+      "seed": 2024,
+      "model": "layoutlmv3",
+      "ablation": {
+        "freeze_lower_layers": 0,
+        "use_image": true,
+        "use_layout": true
+      },
+      "commits": [
+        "5c35c6991206e9d2f8a7fd1b0032f943b7b2e544",
+        "70778b5aa859405f7694883fd673790104abdc5b"
+      ],
+      "best_logged_validation": {
+        "step": 1300,
+        "val_f1": 0.9757934373318988
+      }
+    },
+    {
+      "source": "trainer_log",
+      "name": "lilt_seed13",
+      "seed": 13,
+      "model": "lilt",
+      "ablation": {
+        "use_layout": true,
+        "use_image": false,
+        "freeze_lower_layers": 0
+      },
+      "commits": [
+        "073d74cfc1e288b2ca0afd19c26d7631dbcec639"
+      ],
+      "best_logged_validation": {
+        "step": 1000,
+        "val_f1": 0.9733191035218783
+      }
+    },
+    {
+      "source": "trainer_log",
+      "name": "lilt_seed42",
+      "seed": 42,
+      "model": "lilt",
+      "ablation": {
+        "use_layout": true,
+        "use_image": false,
+        "freeze_lower_layers": 0
+      },
+      "commits": [
+        "073d74cfc1e288b2ca0afd19c26d7631dbcec639"
+      ],
+      "best_logged_validation": {
+        "step": 900,
+        "val_f1": 0.9726247987117552
+      }
+    },
+    {
+      "source": "trainer_log",
+      "name": "lilt_seed2024",
+      "seed": 2024,
+      "model": "lilt",
+      "ablation": {
+        "use_layout": true,
+        "use_image": false,
+        "freeze_lower_layers": 0
+      },
+      "commits": [
+        "073d74cfc1e288b2ca0afd19c26d7631dbcec639"
+      ],
+      "best_logged_validation": {
+        "step": 1000,
+        "val_f1": 0.9732905982905983
+      }
+    }
+  ]
+}
