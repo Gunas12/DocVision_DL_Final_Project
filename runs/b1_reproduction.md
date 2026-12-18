@@ -1,6 +1,6 @@
 # Reproduce the B1 validation result
 
-From the repository root, run `make reproduce` in the project environment. The shell script uses the repository's .venv Python when present; set PYTHON to select another interpreter. The reproduction ran on Linux x86_64 CPU with Python 3.12.16, PyTorch 2.6.0+cpu, pytorch-crf 0.7.2, datasets 5.2.0, PyArrow 26.0.1 and MLflow tracking client 3.18.0.
+From the repository root, run `bash scripts/reproduce.sh b1` for B1 alone. The full `make reproduce` target also checks LiLT. The shell script uses the repository's .venv Python when present; set PYTHON to select another interpreter. The reproduction ran on Linux x86_64 CPU with Python 3.12.16, PyTorch 2.6.0+cpu, pytorch-crf 0.7.2, datasets 5.2.0, PyArrow 26.0.1 and MLflow tracking client 3.18.0.
 
 The command uses prepared CORD data if available. On a fresh checkout it fetches just the ground-truth columns for train and validation from a pinned CORD v2 revision. The trainer checks each annotation against the frozen manifest. It performs ten fresh epochs per seed and writes checkpoints and a comparison.json to a unique directory under checkpoints/. Each run checks the selected checkpoint's field F1 and receipt-level exact match against runs/b1_validation.json (absolute tolerance 1e-9). A mismatch exits with status 1 and retains the comparisons. Different platforms or library versions can yield different numerical results.
 
