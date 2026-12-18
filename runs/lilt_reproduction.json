@@ -1,0 +1,29 @@
+{
+  "split": "validation",
+  "receipts": 100,
+  "runs": [
+    {
+      "seed": 13,
+      "weights_sha256": "dffe1d42a8cb7c389d6ed169139b267b7a7c9dd13063755190385476c64d9a0e",
+      "field_f1": 0.9733191035218783,
+      "exact_match": 0.78,
+      "matches": true
+    },
+    {
+      "seed": 42,
+      "weights_sha256": "bd07d332f9ab4b14b942f10829743cde44abe8c4f093e099724ad63af4654fb4",
+      "field_f1": 0.9726247987117552,
+      "exact_match": 0.82,
+      "matches": true
+    },
+    {
+      "seed": 2024,
+      "weights_sha256": "125859fa06a005b617daaca37cbca9af8ac8905d660a0d0c10f3551e21c044f0",
+      "field_f1": 0.9732905982905983,
+      "exact_match": 0.79,
+      "matches": true
+    }
+  ],
+  "mean_field_f1": 0.9730781668414106,
+  "sample_sd": 0.0003928869211274427
+}
