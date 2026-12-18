@@ -19,7 +19,7 @@ from docvision.data.schema import (
     LineItem,
 )
 from docvision.ocr.engine import ImageSource, OCREngine, load_image
-from docvision.postprocess.decode import parse_amount
+from docvision.postprocess.decode import conflicting_totals, parse_amount
 
 _LOGGER = logging.getLogger(__name__)
 _DEFAULT_OCR = OCREngine(os.environ.get("DOCVISION_OCR_BACKEND", "auto"))
@@ -181,6 +181,44 @@ def _fallback_prediction(words: list[str], boxes: list[list[int]]) -> dict[str, 
     return {"labels": labels, "probs": confidences}
 
 
+def _extraction_warnings(
+    words: list[str], boxes: list[list[int]], prediction: dict[str, Any]
+) -> list[dict[str, str]]:
+    """Reasons to review the page that the extracted fields alone do not show."""
+    warnings = []
+
+    def add(kind: str, field_name: str, message: str) -> None:
+        warnings.append({"kind": kind, "field": field_name, "message": message})
+
+    labels, probs = prediction["labels"], prediction["probs"]
+    if all(label == "O" for label in labels):
+        add("empty", "DOCUMENT", "No field was found on this page.")
+    if prediction.get("truncated"):
+        add(
+            "truncated",
+            "DOCUMENT",
+            "The page is longer than the model input. Its last words were not read.",
+        )
+    for kind, texts in conflicting_totals(words, boxes, labels, probs).items():
+        add("conflict", kind, f"Several different values were found: {', '.join(texts)}.")
+    return warnings
+
+
+def _matching_head(path: str, model_name: str | None) -> bool:
+    """A relation head only understands the hidden states of the tagger it was trained on."""
+    model_dir = _model_dir(_model_family(model_name or os.environ.get("DOCVISION_MODEL_NAME")))
+    if model_dir is None:
+        return True  # the caller supplied the tagger itself
+    from docvision.models.relation_head import load_head, weights_id
+
+    if load_head(path).tagger == weights_id(model_dir):
+        return True
+    _LOGGER.warning(
+        "Relation head %s was not trained on the tagger in %s; grouping by rows.", path, model_dir
+    )
+    return False
+
+
 def _prediction(
     words: list[str],
     boxes: list[list[int]],
@@ -188,8 +226,11 @@ def _prediction(
     predictor: Callable[..., Any] | None,
     model_name: str | None,
 ) -> dict[str, Any]:
+    supplied = predictor is not None
     predictor = predictor or _configured_predictor(model_name)
     relation_path = _relation_head_path() if predictor else None
+    if relation_path and not supplied and not _matching_head(relation_path, model_name):
+        relation_path = None
     if predictor is None:
         from docvision.models.rule_baseline import predict
         predictor = predict
@@ -209,6 +250,7 @@ def _prediction(
     if not isinstance(confidences, (list, tuple)) or len(confidences) != len(words):
         raise ValueError("The token predictor must return one confidence per OCR word.")
     output = {"labels": labels, "probs": [float(value) for value in confidences]}
+    output["truncated"] = bool(result.get("truncated", False))
     if not relation_path and "DOCVISION_ROW_THRESHOLD" in os.environ:
         threshold = float(os.environ["DOCVISION_ROW_THRESHOLD"])
         if not 0 <= threshold <= 1:
@@ -494,6 +536,7 @@ def infer(
         result = _fallback_structure(
             words, boxes, prediction["labels"], prediction["probs"]
         ).to_dict()
+    result["extraction_warnings"] = _extraction_warnings(words, boxes, prediction)
 
     validator = _find_callable(
         ("docvision.validation", "docvision.validation.rules"), "validate"

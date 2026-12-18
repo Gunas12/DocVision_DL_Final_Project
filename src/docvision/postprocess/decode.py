@@ -109,6 +109,23 @@ def assemble(spans, groups):
     return document
 
 
+def conflicting_totals(words, boxes, labels, probs):
+    """Document fields tagged more than once with different values: {"TOTAL": ["9.00", "8.00"]}.
+
+    A document keeps one value per field, so the reviewer must learn about the others.
+    """
+    found = {}
+    for span in decode(words, boxes, labels, probs):
+        if span.kind not in LINE_ITEM_FIELDS:
+            text, value = span.field.text, span.field.value
+            found.setdefault(span.kind, {}).setdefault(
+                text if value is None else value, text
+            )
+    return {
+        kind: list(values.values()) for kind, values in found.items() if len(values) > 1
+    }
+
+
 def structure(words, boxes, labels, probs, prediction=None):
     from docvision.postprocess.grouping import group_items
 

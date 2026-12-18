@@ -12,7 +12,7 @@ import yaml
 
 from docvision.data.cord import fingerprint, parse_ground_truth
 from docvision.data.schema import LINE_ITEM_FIELDS
-from docvision.models.relation_head import RelationHead
+from docvision.models.relation_head import RelationHead, weights_id
 from docvision.postprocess.decode import assemble, decode
 from docvision.postprocess.grouping import candidates, group_items
 from docvision.validation.confidence import ece, scores, select_review_cutoff
@@ -194,7 +194,7 @@ def bootstrap_intervals(docs, row, head=None):
     }
 
 
-def run(train, val, cfg, out):
+def run(train, val, cfg, out, tagger=""):
     out.mkdir(exist_ok=True, parents=True)
     taus = cfg["review_thresholds"]
     grid = cfg["link_thresholds"]
@@ -245,6 +245,9 @@ def run(train, val, cfg, out):
             )
             tmp.replace(state)
         chosen = RelationHead.load(best_path)
+        if chosen.tagger != tagger:
+            chosen.tagger = tagger
+            chosen.save(best_path)
         result["seeds"][seed] = dict(
             link_threshold=chosen.threshold, **evaluate(val, chosen, taus=taus)
         )
@@ -349,7 +352,7 @@ def main():
         read_split(args.data, split, tagger, manifest)
         for split in ("train", "validation")
     )
-    result = run(train, val, cfg, out)
+    result = run(train, val, cfg, out, weights_id(args.tagger))
     if args.mlflow:
         import mlflow
 
