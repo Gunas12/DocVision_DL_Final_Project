@@ -7,7 +7,7 @@ import os
 from typing import Annotated, Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from docvision.feedback.store import store_correction
 from docvision.ocr.engine import OCREngine
@@ -21,6 +21,21 @@ class CorrectionRequest(BaseModel):
     image_hash: str = Field(min_length=1)
     prediction: dict[str, Any]
     correction: dict[str, Any]
+
+    @field_validator("image_hash")
+    @classmethod
+    def _hash_is_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("image_hash must not be blank")
+        return value
+
+    @field_validator("prediction", "correction")
+    @classmethod
+    def _menu_is_a_list_of_items(cls, value: dict[str, Any]) -> dict[str, Any]:
+        menu = value.get("menu") or []
+        if not isinstance(menu, list) or any(not isinstance(item, dict) for item in menu):
+            raise ValueError("menu must be a list of objects")
+        return value
 
 
 @app.get("/health")

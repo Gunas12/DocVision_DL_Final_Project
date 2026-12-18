@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from docvision.feedback.finetune import _align_feedback, finetune
+from docvision.feedback.finetune import _align_feedback, _latest_corrections, finetune
 
 
 def _feedback_record():
@@ -124,3 +124,29 @@ def test_image_based_checkpoint_is_refused(tmp_path, family, use_image, refused)
 
     assert result["mode"] == "dry_run"
     assert ("LiLT" in result["reason"]) is refused
+
+
+def test_decimals_are_part_of_an_amount():
+    record = _record(["Cash", "100", "Total", "1.00"], [], total=("1.00", [1]))
+
+    assert _align_feedback(record)["labels"] == ["O", "O", "O", "B-TOTAL"]
+
+
+def test_thousands_separator_does_not_change_an_amount():
+    record = _record(["Total", "15.000"], [], total=("15000", [1]))
+
+    assert _align_feedback(record)["labels"] == ["O", "B-TOTAL"]
+
+
+def test_only_the_last_correction_of_a_page_is_used():
+    first = {"image_hash": "a", "correction": 1}
+    other = {"image_hash": "b", "correction": 2}
+    second = {"image_hash": "a", "correction": 3}
+    unnamed = {"correction": 4}
+
+    assert _latest_corrections([first, other, second, unnamed, unnamed]) == [
+        other,
+        second,
+        unnamed,
+        unnamed,
+    ]

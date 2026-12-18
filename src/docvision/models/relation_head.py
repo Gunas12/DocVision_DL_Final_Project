@@ -1,9 +1,27 @@
 """Binary logistic head on frozen span vectors and relative geometry."""
 
+import hashlib
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+
+
+@lru_cache(maxsize=4)
+def _weights_id(files):
+    digest = hashlib.sha256()
+    for name, _modified, _size in files:
+        with open(name, "rb") as stream:
+            digest.update(hashlib.file_digest(stream, "sha256").digest())
+    return digest.hexdigest()
+
+
+def weights_id(tagger_dir):
+    """Identify a tagger by the content of its weight files."""
+    files = sorted(Path(tagger_dir).glob("*.safetensors")) or [
+        Path(tagger_dir) / "pytorch_model.bin"
+    ]
+    return _weights_id(tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in files))
 
 
 class RelationHead:
@@ -13,6 +31,7 @@ class RelationHead:
         )
         self.bias = 0.0
         self.threshold = 0.5
+        self.tagger = ""  # weights_id of the tagger whose hidden states it was trained on
 
     def features(self, spans, hidden, pairs):
         vectors = np.asarray(hidden, dtype="float32")
@@ -42,7 +61,13 @@ class RelationHead:
     def save(self, path):
         path = Path(path)
         tmp = path.with_suffix(".tmp.npz")
-        np.savez(tmp, weights=self.weights, bias=self.bias, threshold=self.threshold)
+        np.savez(
+            tmp,
+            weights=self.weights,
+            bias=self.bias,
+            threshold=self.threshold,
+            tagger=self.tagger,
+        )
         tmp.replace(path)
 
     @classmethod
@@ -52,6 +77,7 @@ class RelationHead:
             head.weights = data["weights"].copy()
             head.bias = float(data["bias"])
             head.threshold = float(data["threshold"])
+            head.tagger = str(data["tagger"]) if "tagger" in data else ""
         return head
 
 

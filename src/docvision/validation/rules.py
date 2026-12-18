@@ -6,7 +6,8 @@ from math import isclose
 def validate(document, confidence_threshold=0.8, validation_options=None):
     options = validation_options or {}
     result = dict(document)
-    flags = []
+    # Problems found while reading the page cannot be recomputed from the fields.
+    flags = [dict(warning) for warning in result.get("extraction_warnings", [])]
 
     def flag(kind, path, message):
         if options.get(

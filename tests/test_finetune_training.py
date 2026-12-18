@@ -1,6 +1,7 @@
 """Runs the real trainer on a tiny random LiLT model; no download is needed."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -41,16 +42,27 @@ def test_lilt_checkpoint_trains_for_the_requested_steps(
         },
     }
     feedback_path = tmp_path / "corrections.jsonl"
-    feedback_path.write_text((json.dumps(record) + "\n") * 3, encoding="utf-8")
 
-    result = finetune(
-        feedback_path=feedback_path,
-        checkpoint_dir=checkpoint,
-        output_dir=tmp_path / "retrained",
-        max_steps=5,
-        dry_run=False,
-    )
+    def train(*records):
+        feedback_path.write_text(
+            "".join(json.dumps(item) + "\n" for item in records), encoding="utf-8"
+        )
+        return finetune(
+            feedback_path=feedback_path,
+            checkpoint_dir=checkpoint,
+            output_dir=tmp_path / "retrained",
+            max_steps=5,
+            dry_run=False,
+        )
+
+    result = train(record, record, record)
 
     assert result["status"] == "complete"
     assert result["steps"] == 5
-    assert (tmp_path / "retrained" / "last" / "config.yaml").is_file()
+    assert (Path(result["checkpoint_dir"]) / "config.yaml").is_file()
+
+    # The same corrections resume the finished run; a new correction starts another one.
+    assert train(record, record, record)["checkpoint_dir"] == result["checkpoint_dir"]
+    grown = train(record, record, record, record)
+    assert grown["checkpoint_dir"] != result["checkpoint_dir"]
+    assert grown["steps"] == 5

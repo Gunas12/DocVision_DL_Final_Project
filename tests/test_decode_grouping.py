@@ -94,6 +94,7 @@ class DecodeTests(unittest.TestCase):
             import numpy as np
             from PIL import Image
 
+            from docvision.models.relation_head import RelationHead
             from docvision.training.train_relation import run
         except ImportError as e:
             self.skipTest(str(e))
@@ -146,6 +147,10 @@ class DecodeTests(unittest.TestCase):
             self.assertEqual(first["heuristic"]["relation"]["tp"], 2)
             self.assertEqual(first["heuristic"]["relation"]["f1"], 1)
             self.assertEqual(first, run([doc], [doc], cfg, root))
+            run([doc], [doc], cfg, root, "tagger-id")  # a finished run records its tagger
+            self.assertEqual(
+                RelationHead.load(root / "seed-13/head.npz").tagger, "tagger-id"
+            )
             with patch.dict(
                 "os.environ",
                 {"DOCVISION_RELATION_HEAD": str(root / "seed-13/head.npz")},

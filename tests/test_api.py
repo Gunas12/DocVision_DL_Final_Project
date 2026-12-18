@@ -120,3 +120,16 @@ def test_infer_accepts_selected_model_and_validation_options():
     assert result["total"]["text"] == "3.50"
     assert result["review_flags"] == []
     assert result["model"]["name"] == "XLM-R"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"image_hash": "  "}, {"correction": {"menu": 1}}, {"prediction": {"menu": ["tea"]}}],
+)
+def test_correct_rejects_unusable_records(monkeypatch, tmp_path, change):
+    feedback_path = tmp_path / "corrections.jsonl"
+    monkeypatch.setenv("DOCVISION_FEEDBACK_PATH", str(feedback_path))
+    body = {"image_hash": "a" * 64, "prediction": {}, "correction": {}, **change}
+
+    assert TestClient(api.app).post("/correct", json=body).status_code == 422
+    assert not feedback_path.exists()

@@ -453,7 +453,15 @@ def _review_screen(st: Any, threshold: float) -> None:
             save = st.button("Save corrections", type="primary", key=f"save-{selected}")
         with action_columns[2]:
             skip = st.button("Skip", key=f"skip-{selected}")
-        if approve:
+        edited = copy.deepcopy(result)
+        edited["_edits"] = edits
+        correction = _correction_document(edited)
+        unsaved = changed_fields(result, correction)
+        if approve and unsaved:
+            st.warning(
+                "Not approved: you have unsaved edits. Select Save corrections to keep them."
+            )
+        elif approve:
             item["status"] = "Corrected" if item.get("corrected_fields") else "Approved"
             st.rerun()
         if skip:
@@ -462,11 +470,7 @@ def _review_screen(st: Any, threshold: float) -> None:
         if save:
             from docvision.feedback.store import store_correction
 
-            edited = copy.deepcopy(result)
-            edited["_edits"] = edits
-            correction = _correction_document(edited)
-            changed = changed_fields(result, correction)
-            if changed:
+            if unsaved:
                 store_correction(result["image_hash"], item["result"], correction)
                 item["saved"] = correction
             elif "saved" in item:

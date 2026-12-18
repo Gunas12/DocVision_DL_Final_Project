@@ -70,7 +70,7 @@ class LineItem:
 class ReviewFlag:
     """A reason why a field or the whole document needs human review."""
 
-    kind: str  # "low_confidence" | "arithmetic" | "format" | "missing_field"
+    kind: str  # "low_confidence" | "arithmetic" | "format" | "missing_field" | "conflict" | "truncated" | "empty"
     field: str  # e.g. "TOTAL" or "menu[2].price"
     message: str
 
