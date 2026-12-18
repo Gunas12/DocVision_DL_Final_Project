@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 from difflib import SequenceMatcher
@@ -250,16 +251,18 @@ def finetune(
     from docvision.training.trainer import Trainer
 
     tagger = load_tagger(checkpoint, device=device)
+    epochs = math.ceil(max_steps / len(train_records))
     training_config = {
         "output_dir": str(target_dir),
         "training": {
-            "max_epochs": 1,
+            "max_epochs": epochs,
             "max_steps": max_steps,
             "batch_size": 1,
             "grad_accum_steps": 1,
             "eval_every_steps": max_steps,
             "save_every_steps": max_steps,
-            "early_stopping_patience": 1,
+            # One validation record is too noisy to decide when to stop.
+            "early_stopping_patience": epochs + 1,
         },
     }
 
