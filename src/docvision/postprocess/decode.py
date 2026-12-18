@@ -36,6 +36,12 @@ def parse_quantity(text):
     return parse_amount(s)
 
 
+def _parse_value(kind, text):
+    if kind == "ITEM_NAME":
+        return None
+    return parse_quantity(text) if kind == "QTY" else parse_amount(text)
+
+
 @dataclass
 class Span:
     kind: str
@@ -73,7 +79,7 @@ def decode(words, boxes, labels, probs):
         box = [
             op(boxes[i][k] for i in ids) for k, op in enumerate((min, min, max, max))
         ]
-        value = parse_amount(text) if kind != "ITEM_NAME" else None
+        value = _parse_value(kind, text)
         spans.append(
             Span(
                 kind, ExtractedField(text, value, min(probs[i] for i in ids), box, ids)

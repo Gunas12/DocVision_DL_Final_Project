@@ -10,6 +10,7 @@ from docvision.postprocess.decode import (
     structure,
 )
 from docvision.postprocess.grouping import group_items
+from docvision.validation.rules import validate
 
 
 class DecodeTests(unittest.TestCase):
@@ -60,6 +61,14 @@ class DecodeTests(unittest.TestCase):
         for text in ("", "x", "xx2", "2xl", "box"):
             with self.subTest(text=text):
                 self.assertIsNone(parse_quantity(text))
+
+    def test_quantity_span_with_multiplier_raises_no_format_flag(self):
+        words = ["Tea", "2x", "3.000", "6.000", "6.000"]
+        boxes = [[i * 100, 0, i * 100 + 50, 10] for i in range(4)] + [[300, 90, 350, 99]]
+        labels = ["B-ITEM_NAME", "B-QTY", "B-UNIT_PRICE", "B-PRICE", "B-TOTAL"]
+        document = structure(words, boxes, labels, [0.99] * 5)
+        self.assertEqual(document.menu[0].qty.value, 2)
+        self.assertEqual(validate(document.to_dict())["review_flags"], [])
 
     def test_baseline_and_structure(self):
         words = ["Green", "Tea", "2", "3.00", "6.00", "Total", "6.00"]
