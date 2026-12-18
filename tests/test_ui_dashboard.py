@@ -1,4 +1,4 @@
-from docvision.serve.ui import _box_color
+from docvision.serve.ui import _box_color, _corrections_per_document
 
 
 def test_flag_colors_only_the_field_it_names():
@@ -14,3 +14,16 @@ def test_flag_colors_only_the_field_it_names():
     assert _box_color("subtotal", sure, flags, 0.8) == "#f97316"
     assert _box_color("total", sure, flags, 0.8) == "#dc2626"
     assert _box_color("menu[1].name", unsure, flags, 0.8) == "#facc15"
+
+
+def test_effort_averages_corrected_fields_over_reviewed_documents():
+    queue = [
+        {"status": "Corrected", "corrected_fields": 3},
+        {"status": "Approved"},
+        {"status": "Auto-approved"},
+        {"status": "Needs review"},
+        {"status": "Skipped"},
+    ]
+
+    assert _corrections_per_document(queue) == 1.0
+    assert _corrections_per_document(queue[3:]) is None

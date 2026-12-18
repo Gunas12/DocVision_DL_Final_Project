@@ -36,6 +36,8 @@ _SOURCE_ROOT = str(Path(__file__).resolve().parents[2])
 if _SOURCE_ROOT not in sys.path:
     sys.path.insert(0, _SOURCE_ROOT)
 
+from docvision.feedback.changes import changed_fields
+
 
 def _read_feedback() -> list[dict[str, Any]]:
     if not _FEEDBACK_PATH.is_file():
@@ -102,32 +104,22 @@ def _corrected_field_counts(
         correction = record.get("correction", {})
         if not isinstance(prediction, dict) or not isinstance(correction, dict):
             continue
-        for key in (
-            "menu",
-            "subtotal",
-            "tax",
-            "service",
-            "discount",
-            "total",
-        ):
-            before, after = prediction.get(key), correction.get(key)
-            if key == "menu":
-                if not isinstance(before, list) or not isinstance(after, list):
-                    continue
-                pairs = zip(before, after)
-                for old_item, new_item in pairs:
-                    if not isinstance(old_item, dict) or not isinstance(new_item, dict):
-                        continue
-                    for field_name in ("name", "qty", "unit_price", "price"):
-                        if _field_text(old_item.get(field_name)) != _field_text(
-                            new_item.get(field_name)
-                        ):
-                            label = field_name.replace("_", " ").title()
-                            counts[label] = counts.get(label, 0) + 1
-            elif _field_text(before) != _field_text(after):
-                label = key.title()
-                counts[label] = counts.get(label, 0) + 1
+        for path in changed_fields(prediction, correction):
+            label = path.rpartition(".")[2].replace("_", " ").title()
+            counts[label] = counts.get(label, 0) + 1
     return counts
+
+
+def _corrections_per_document(queue: list[dict[str, Any]]) -> float | None:
+    """Average number of corrected fields over the documents a reviewer has finished."""
+    finished = [
+        item
+        for item in queue
+        if item["status"] in ("Approved", "Auto-approved", "Corrected")
+    ]
+    if not finished:
+        return None
+    return sum(item.get("corrected_fields", 0) for item in finished) / len(finished)
 
 
 def _document_box_entries(document: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
@@ -427,13 +419,11 @@ def _review_screen(st: Any, threshold: float) -> None:
             edited = copy.deepcopy(result)
             edited["_edits"] = edits
             correction = _correction_document(edited)
-            store_correction(
-                result["image_hash"],
-                result,
-                correction,
-            )
-            item["status"] = "Corrected"
-            st.success("Corrections saved.")
+            changed = changed_fields(result, correction)
+            item["corrected_fields"] = len(changed)
+            item["status"] = "Corrected" if changed else "Approved"
+            if changed:
+                store_correction(result["image_hash"], result, correction)
             st.rerun()
 
 
@@ -444,10 +434,14 @@ def _dashboard(st: Any) -> None:
     processed = len(queue)
     auto_approved = sum(item["status"] == "Auto-approved" for item in queue)
     latencies = [float(item["latency"]) for item in queue]
-    corrections_per_document = len(feedback) / processed if processed else 0.0
+    effort = _corrections_per_document(queue)
     kpis = st.columns(5)
     kpis[0].metric("Documents processed", processed)
-    kpis[1].metric("Avg. corrections / doc", f"{corrections_per_document:.2f}")
+    kpis[1].metric(
+        "Corrections / doc",
+        "—" if effort is None else f"{effort:.2f}",
+        help="Corrected fields per reviewed document in this session",
+    )
     kpis[2].metric(
         "Auto-approved %",
         f"{100 * auto_approved / processed:.1f}%" if processed else "—",
