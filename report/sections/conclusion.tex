@@ -1,2 +1,32 @@
 % Owner: user#1 - Conclusion
-% Write only your own section. Keep claims backed by a table or figure.
+% If user#4 adds ablation, noisy-OCR, test or review-effort results, update the three marked sentences.
+\section{Conclusion}
+\label{sec:conclusion}
+
+We built DocVision, a pipeline that turns a receipt image into validated fields and line items and routes uncertain
+receipts to a human reviewer, and compared five ways of tagging the words of a receipt. Three findings stand out on
+the CORD validation split. First, pretraining matters most: a text-only transformer is about five points of entity
+F1 above the recurrent baseline trained from scratch (0.964 against 0.915). Second, layout helps where amounts look
+alike in text: subtotal, service charge and unit price gain most, while quantities and item prices do not.
+Third, the page image brings no measurable gain over text and layout on this data, so the smaller layout-only model
+is the better choice for the product; it is also faster and carries a permissive licence. Beyond the tagger, a learned
+link classifier improved line-item linking from 88.3\% to 90.2\% and reduced the erroneous validation receipts from 28
+to 23, but its flags are slightly less precise than those of the heuristic, so the two should be compared on
+the final system rather than on linking alone.
+
+The results have limits that affect how far they can be trusted. The validation split holds only 100 receipts and 933
+entities, so one entity moves the overall F1 by about 0.1 points and differences between the two layout models lie
+inside the seed spread. We did not tune hyperparameters per model, which keeps the comparison fair but may change the
+order of models that are close. The two layout models differ in their backbone from the text-only model, so the
+effect of layout is likely but not isolated by a controlled comparison. % REVISE-IF-ABLATION
+All models were trained on the clean ground-truth text of CORD, whereas the demo uses a real OCR engine; the effect
+of OCR noise on the models is not measured here. % REVISE-IF-NOISY-RESULTS
+Finally, the central product claim, that validation and correction lower the manual effort per document, rests on a
+working mechanism and a simulated correction loop; we did not measure the end-to-end reduction with real reviewers.
+% REVISE-IF-REVIEW-EFFORT
+The rare fields (service charge and discount) and arithmetic validation, which cannot detect two swapped amounts,
+remain the main failure cases.
+
+Future work follows from these limits: ablations of the image and layout signals inside one model, training with
+noisy OCR text, class weights for rare fields, a larger and more varied set of receipts, and a pilot with real
+reviewers to measure the correction effort directly.

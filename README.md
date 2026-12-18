@@ -1,54 +1,169 @@
 # DocVision
 
-Structure-aware document intelligence for receipts and invoices.
+Structure-aware document intelligence for receipts and invoices. DocVision reads a receipt image, extracts the
+fields and line items, checks them with arithmetic rules and confidence scores, shows only the doubtful ones to a
+person, and fine-tunes the model on the corrections.
 
-> **Status: work in progress.** This README is temporary. It will be replaced by a complete,
-> professional README in the final week of the project.
+Deep Learning final project (DLE-AI-202, Cohort II 2026, AI Academy), Track 3: industry product.
+Release: tag `v1.0-final`.
 
-## What it will do
+## What it does
 
-DocVision reads a receipt or invoice image and produces structured data:
+```mermaid
+flowchart LR
+    A[Receipt image] --> B[OCR: words and boxes]
+    B --> C[Tagger: BIO label and probability per word]
+    C --> D[Decode: fields]
+    D --> E[Line items: heuristic or learned relation head]
+    E --> F[Validation: arithmetic, format, confidence]
+    F --> G[JSON and review flags]
+    G --> H[Review UI]
+    H --> I[Corrections in JSONL]
+    I --> J[Fine-tune the tagger]
+    J --> C
+```
 
-1. **OCR** extracts words and bounding boxes.
-2. A **layout-aware token tagger** (LayoutLMv3 / LiLT) labels fields such as item name, quantity, price, subtotal, tax, total.
-3. A **relation head** groups fields into line items.
-4. **Rule-based validation** (for example, sum of items must match the subtotal) and confidence scores flag uncertain fields.
-5. A **review UI** lets a person correct flagged fields; corrections are stored and used to fine-tune the model again.
+- **User:** an accounting operator who enters receipts by hand. **Goal:** fewer manual corrections per receipt.
+- **Fields:** item name, quantity, unit price, price, subtotal, tax, service charge, discount and total (9 fields, 19 BIO tags).
+- **Why not only OCR:** OCR returns text and position, not which price belongs to which item, and two swapped prices
+  leave the sums unchanged. A layout-aware tagger, a line-item linker and checks on the sums address this.
+
+## Models compared
+
+| Id  | Model                               | Signals                       | Role                                         |
+| --- | ----------------------------------- | ----------------------------- | -------------------------------------------- |
+| B0  | Rule baseline                       | keywords, row geometry        | no learning, lower bound                     |
+| B1  | BiLSTM-CRF (trained from scratch)   | text                          | recurrent baseline                           |
+| B2  | XLM-R base                          | text                          | pretrained text-only baseline                |
+| M2  | LiLT                                | text and layout               | layout-aware, MIT licence, demo model        |
+| M1  | LayoutLMv3 base                     | text, layout and page image   | layout and image, weights are non-commercial |
+| RH  | Relation head (logistic regression) | tagger states and box offsets | links fields into line items                 |
+
+## Results
+
+Validation split of CORD (100 receipts, 933 entities), mean of three seeds (13, 42, 2024), strict entity-level F1.
+Validation numbers are optimistic because model and threshold choices were made on this split.
+Details, per-field scores and the discussion are in the report (`report/`) and in `runs/results.md`.
+
+| Model                | Field F1       | Note                                                       |
+| -------------------- | -------------- | ---------------------------------------------------------- |
+| B1 BiLSTM-CRF        | 0.915 +- 0.013 | exact match 0.65                                           |
+| B2 XLM-R (text only) | 0.964 +- 0.003 |                                                            |
+| M1 LayoutLMv3        | 0.972 +- 0.004 | 0.62 s per optimizer step, about half the throughput of M2 |
+| M2 LiLT              | 0.973 +- 0.000 | most stable across seeds                                   |
+
+Line-item linking on validation: link F1 88.3% (geometric heuristic) against 90.2% (learned relation head).
+On the same 100 receipts the number of receipts with at least one error is 28 against 23.
+
+What the numbers do and do not show:
+
+- Layout helps where amounts look alike in text (subtotal, service charge, unit price). The image adds no measurable
+  gain; the two layout models are not separated by the seed spread.
+- The validation set is small, so one entity moves F1 by about 0.1 points. Rare fields (service charge, discount) are noisy.
+- Models were trained on the clean ground-truth OCR text of CORD. The demo uses EasyOCR.
+- All models share one training recipe without per-model tuning. The transformer taggers were trained on one
+  RTX 5070 Ti (16 GB) with a peak memory of 2.4 to 5.2 GiB, which fits the 20 GB slice of the course; B1 was trained on CPU.
+
+The test split is used once, from a frozen commit, by `src/docvision/evaluation/evaluate.py --split test`.
+
+<!-- user#4: after the single test run add the test table here and link runs/test_final.json. -->
+
+## Quick start
+
+### Demo with Docker (CPU)
+
+Trained weights are not in Git. Put them next to `docker-compose.yml`:
+
+```
+checkpoints/lilt/                    # folder written by save_pretrained
+checkpoints/relation_head_lilt.npz   # relation head trained on that tagger
+```
+
+```bash
+docker compose up --build
+# API docs: http://localhost:8000/docs      Review UI: http://localhost:8501
+```
+
+Without the checkpoints the demo falls back to the rule baseline B0. Start the demo once with internet access so that
+EasyOCR and the tokenizer download their files; they are cached in Docker volumes and work offline afterwards.
+Saved corrections are appended to `data/feedback/corrections.jsonl`.
+Set `DOCVISION_MODEL_NAME=layoutlmv3` (and place `checkpoints/layoutlmv3/`) to demo LayoutLMv3 instead.
+
+### Development
+
+```bash
+make setup      # virtual environment and dependencies
+make test       # pytest
+make lint       # ruff
+make leftovers  # check the report and slides for template text
+```
+
+### Data
+
+```bash
+make data            # CORD v2 (about 2.3 GB)
+make data-docbank    # DocBank annotations (3.2 GB, no images)
+```
+
+The split manifests in `data/splits/` are committed and frozen. See [data/README.md](data/README.md) for sources,
+licences, statistics and the leakage controls.
+
+### Reproduce the headline result
+
+```bash
+make reproduce   # runs scripts/reproduce.sh: data -> train -> evaluate on validation
+```
+
+Seeds are fixed (13, 42, 2024), the environment is pinned in `requirements.txt`, and every run is tracked with MLflow
+and exported to `runs/`.
 
 ## Repository layout
 
 ```
-src/docvision/   Python package (data, models, training, postprocess, validation, evaluation, ocr, pipeline, feedback, serve)
-configs/         Experiment configuration files (YAML)
-scripts/         Data download, reproduction and benchmarking scripts
-tests/           Unit and smoke tests
-runs/            Exported experiment runs and the results table
-report/          IEEE-format paper (one file per section)
-presentation/    Beamer slides (one file per presenter)
-docs/            UI specification and mockups, compute plan, GPU queue
+src/docvision/   data, models, training, postprocess, validation, evaluation, ocr, pipeline, feedback, serve
+configs/         experiment configuration (YAML), including ablations
+scripts/         data download, noisy evaluation set, reproduction, benchmarking
+tests/           unit and smoke tests (CI runs ruff and pytest on every push)
+runs/            exported experiment runs and the results table
+report/          IEEE paper, one file per section
+presentation/    Beamer slides, one file per presenter
+docs/            compute plan, UI specification and mockups, contribution notes
 ```
-
-## Development setup
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install pytest ruff
-pytest -q
-```
-
-Full environment (training, evaluation, demo) is added to `requirements.txt` as modules are implemented.
-
-## Team and ownership
-
-See [OWNERS.md](OWNERS.md) for who owns which folders and files, and
-[CONTRIBUTING.md](CONTRIBUTING.md) for branching, commit and code review rules.
 
 ## Data and licences
 
-Datasets: CORD and a subset of DocBank. See [data/README.md](data/README.md) for sources and licences.
-Pretrained model weights keep their own licences (for example, LayoutLMv3 weights are non-commercial).
+| Item                    | Licence                                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| Code in this repository | MIT ([LICENSE](LICENSE))                                                                       |
+| CORD v2                 | CC BY 4.0                                                                                      |
+| DocBank                 | Apache-2.0                                                                                     |
+| LiLT weights            | MIT                                                                                            |
+| LayoutLMv3 weights      | CC BY-NC-SA 4.0 (non-commercial): fine for this academic project, not for a commercial product |
+| XLM-R weights           | MIT                                                                                            |
 
-## License
+Check the model cards again before any use outside this course.
 
-Code: MIT (see [LICENSE](LICENSE)).
+## Limitations
+
+- Indonesian receipts only; no test on other countries, languages or invoice layouts.
+- Clean OCR text during training; the effect of OCR noise is measured only through the noisy evaluation set.
+- Arithmetic validation cannot detect two amounts that swapped places, because the sums stay equal.
+- The correction loop is exercised with simulated corrections; its effect with real reviewers is not measured.
+
+## Team
+
+| Member                     | Role                                                                    |
+| -------------------------- | ----------------------------------------------------------------------- |
+| Mammadova, Gunash (user#1) | Lead, data, Docker, report assembly                                     |
+| Muradov, Ali (user#2)      | Taggers: XLM-R, LayoutLMv3, LiLT, training                              |
+| Mammadli, Esmira (user#3)  | Structure and validation: decode, relation head, rules, slides assembly |
+| Askerov, Agil (user#4)     | Experiments, BiLSTM-CRF, evaluation, MLOps                              |
+| Murselov, Punhan (user#5)  | Product: OCR, pipeline, API, UI, review loop                            |
+
+Ownership of every file is in [OWNERS.md](OWNERS.md); working rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+The contribution report is `contribution_report.pdf`. AI assistance is disclosed in the report (Tools and Acknowledgements).
+
+## Citation of the datasets and models
+
+CORD (Park et al., 2019), DocBank (Li et al., 2020), LayoutLMv3 (Huang et al., 2022), LiLT (Wang et al., 2022),
+XLM-R (Conneau et al., 2020). Full references are in `report/refs.bib`.
