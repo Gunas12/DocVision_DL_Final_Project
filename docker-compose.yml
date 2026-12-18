@@ -18,6 +18,7 @@ x-docvision-env:
   DOCVISION_RELATION_HEAD: ${DOCVISION_RELATION_HEAD:-/app/checkpoints/relation_head_lilt.npz}
   DOCVISION_OCR_BACKEND: easyocr
   DOCVISION_FEEDBACK_PATH: /app/data/feedback/corrections.jsonl
+  DOCVISION_FINETUNE_DIR: /app/data/feedback/finetune # retrained weights; checkpoints/ is mounted read-only
 
 x-docvision-volumes: &docvision-volumes
   - ./checkpoints:/app/checkpoints:ro # trained weights are not in Git

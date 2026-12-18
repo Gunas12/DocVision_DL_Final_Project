@@ -9,7 +9,7 @@ the README, the report and the slides are written in **English**.
 
 ## 2. Ownership
 
-Each file has one owner (see [OWNERS.md](OWNERS.md) and `.github/CODEOWNERS`).
+Each file has one owner (see [OWNERS.md](OWNERS.md)).
 Edit only your own files. For changes in someone else's file, open an issue or a pull request and tag the owner.
 Each member writes their own report sections and their own slides.
 
@@ -50,23 +50,23 @@ Each issue has a clear done-criterion and a due date.
 ## 7. Code review
 
 **Who reviews.** The default reviewer is the next member in the cycle (user#1 is reviewed by user#2, user#2 by user#3, user#3 by user#4,
-user#4 by user#5, user#5 by user#1). If the pull request touches files owned by someone else, that owner is requested automatically
-(CODEOWNERS) and must also approve. If the reviewer is unavailable for 24 hours, the next member in the cycle takes over.
+user#4 by user#5, user#5 by user#1). If the pull request touches files owned by someone else, tag that owner in the description; the owner
+must also approve. If the reviewer is unavailable for 24 hours, the next member in the cycle takes over.
 
-**Required to merge.** At least one approval from a non-author, approvals from all requested code owners, green CI,
+**Required to merge.** At least one approval from a non-author, approval from the owner of every file touched, green CI,
 no unresolved blocking comments.
 
 **Response time.** First review response within 24 hours; author answers within 24 hours.
 
 **How to comment.** Be specific, kind and technical. Prefix comments so the author knows what is expected:
 
-| Prefix | Meaning |
-|---|---|
-| `blocking:` | Must be fixed before merge |
+| Prefix        | Meaning                                              |
+| ------------- | ---------------------------------------------------- |
+| `blocking:`   | Must be fixed before merge                           |
 | `suggestion:` | Recommended change; author may decline with a reason |
-| `question:` | Reviewer needs an explanation |
-| `nit:` | Minor style point, optional |
-| `praise:` | Something done well |
+| `question:`   | Reviewer needs an explanation                        |
+| `nit:`        | Minor style point, optional                          |
+| `praise:`     | Something done well                                  |
 
 Review outcomes: **Approve**, **Request changes** (at least one `blocking:` comment), or **Comment**.
 Disagreements that are not resolved in two rounds are decided by a third member within 24 hours.

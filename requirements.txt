@@ -1,4 +1,4 @@
-# Training, evaluation and tests. Owner: user#1.
+# Everything needed to run the tests, train, evaluate and start the demo:  pip install -r requirements.txt
 # Pinned to the versions the runs were trained with (docs/compute_plan.md: Python 3.12, torch 2.15.0+cu132,
 # transformers 5.24.1; runs/b1_validation.json: pytorch-crf 0.7.2, mlflow 3.18.0).
 # The lines without "==" were not recorded in the repo. Replace the whole file on the training machine with
@@ -14,3 +14,8 @@ pillow
 pyyaml
 numpy
 matplotlib
+huggingface_hub
+pyarrow
+reportlab
+# Demo (API, review UI, OCR, PDF upload).
+-r requirements-demo.txt
