@@ -44,6 +44,8 @@ Each column uses the same 100 validation receipts. Both models received identica
 
 ![Baseline validation robustness](baseline_robustness.png)
 
+LiLT mean field F1 across seeds 13, 42, and 2024 was 97.31% on clean receipts and 91.71%, 81.91%, and 66.04% at low, medium, and high noise. The noisy levels use the same perturbations as the baseline experiment. A paired comparison with text-only B2 is needed to evaluate H4. [Scores and reproduction commands](validation_rehearsal.md).
+
 The JSON export includes per-field counts, exact match, and receipt IDs with the most missed and spurious entities. Regenerate from the project root with prepared CORD data and the published B1 best checkpoints:
 
 ```bash
