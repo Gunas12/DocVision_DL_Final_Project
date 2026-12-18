@@ -61,12 +61,17 @@ def _model_family(model_name: str | None) -> str | None:
         raise ValueError(f"Unsupported model selection: {model_name}") from exc
 
 
-def _configured_predictor(model_name: str | None = None) -> Callable[..., Any] | None:
-    family = _model_family(model_name or os.environ.get("DOCVISION_MODEL_NAME"))
+def _model_dir(family: str | None) -> str | None:
+    """Return the configured checkpoint folder of a model family."""
     family_path = (
         os.environ.get(f"DOCVISION_MODEL_DIR_{family.upper()}") if family else None
     )
-    model_dir = family_path or os.environ.get("DOCVISION_MODEL_DIR")
+    return family_path or os.environ.get("DOCVISION_MODEL_DIR")
+
+
+def _configured_predictor(model_name: str | None = None) -> Callable[..., Any] | None:
+    family = _model_family(model_name or os.environ.get("DOCVISION_MODEL_NAME"))
+    model_dir = _model_dir(family)
     if model_dir:
         cache_key = (family or "configured", model_dir)
         if cache_key not in _LOADED_TAGGERS:
@@ -387,10 +392,7 @@ def _call_adapter(adapter: Callable[..., Any], context: dict[str, Any]) -> Any:
 
 def get_model_info(model_name: str | None = None) -> dict[str, str | None]:
     family = _model_family(model_name or os.environ.get("DOCVISION_MODEL_NAME"))
-    family_path = (
-        os.environ.get(f"DOCVISION_MODEL_DIR_{family.upper()}") if family else None
-    )
-    model_dir = family_path or os.environ.get("DOCVISION_MODEL_DIR")
+    model_dir = _model_dir(family)
     if model_dir:
         return {
             "name": _MODEL_LABELS.get(family or "", Path(model_dir).name),
