@@ -8,9 +8,11 @@ Owner: user#4. Validation numbers until the agreed test day; every row links to 
 |---|---|---|---|---|---|---|
 | B0 Rule baseline | 0.6053 | 0.0200 | - | 0.046 / 0.117 | | [Validation counts](baseline_robustness.json) |
 | B1 BiLSTM-CRF | 0.9147 ± 0.0133 | 0.6500 ± 0.0000 | - | 0.611 / 1.229 | | [3 runs](b1_validation.json) |
-| B2 XLM-R (text only) | 0.9639 ± 0.0033 | 0.7900 ± 0.0173 | - | | | [3 runs](b2_validation.json) |
+| B2 XLM-R (text only) | 0.9639 ± 0.0033 | 0.7900 ± 0.0173 | - | [72.94 / 121.53](b2_latency_cpu.json) | | [3 runs](b2_validation.json) |
 | M1 LayoutLMv3-base | 0.9718 ± 0.0036 | 0.8233 ± 0.0153 | - | [739.21 / 992.70](layoutlmv3_latency_cpu.json) | | [3 runs](m1_validation.json) |
-| M2 LiLT | 0.9731 ± 0.0004 | 0.7967 ± 0.0208 | - | 167.59 / 272.05 | | [3 runs](m2_validation.json) |
+| M2 LiLT | 0.9731 ± 0.0004 | 0.7967 ± 0.0208 | - | [88.13 / 149.10](lilt_latency_cpu_gpu_pc.json) | | [3 runs](m2_validation.json) |
+
+B2 and LiLT CPU timings above use the same Intel workstation. On its RTX 5070 Ti, LiLT took 15.25 ms at p50 and 18.64 ms at p95 (batch one, 500 timed predictions). [GPU measurements](lilt_latency_cuda.json). The earlier [LiLT EPYC measurement](lilt_latency_cpu.json) used a separate host.
 
 ## Simulated correction effort on the feedback holdout
 
@@ -35,16 +37,18 @@ All three stages used the same 50 medium-noise validation holdout IDs. The refer
 
 ## Robustness (OCR noise)
 
-| Baseline | Clean | Low | Medium | High |
+| Model | Clean | Low | Medium | High |
 |---|---:|---:|---:|---:|
 | B0 rules | 0.6053 | 0.5202 | 0.3506 | 0.1804 |
 | B1 BiLSTM-CRF (mean) | 0.9147 | 0.7870 | 0.6013 | 0.4611 |
+| B2 XLM-R (mean) | 0.9639 | 0.8821 | 0.7643 | 0.6108 |
+| M2 LiLT (mean) | 0.9731 | 0.9171 | 0.8191 | 0.6604 |
 
-Each column uses the same 100 validation receipts. Both models received identical perturbations at each level (noise seed 13, distractor words from training). Scores use the BIO labels surviving the simulation. Dropped words can therefore change the number of reference entities. The scores measure field tagging under simulated noise; end-to-end OCR accuracy requires evaluation against the original full transcript.
+Each column uses the same 100 validation receipts. All four models received identical perturbations at each level (noise seed 13, distractor words from training). Scores use the BIO labels surviving the simulation. Dropped words can therefore change the number of reference entities. The scores measure field tagging under simulated noise; end-to-end OCR accuracy requires evaluation against the original full transcript.
 
 ![Baseline validation robustness](baseline_robustness.png)
 
-LiLT mean field F1 across seeds 13, 42, and 2024 was 97.31% on clean receipts and 91.71%, 81.91%, and 66.04% at low, medium, and high noise. The noisy levels use the same perturbations as the baseline experiment. A paired comparison with text-only B2 is needed to evaluate H4. [Scores and reproduction commands](validation_rehearsal.md).
+LiLT led B2 by 0.91 percentage points on clean receipts and by 3.49, 5.49 and 4.97 points at low, medium and high noise. This supports H4 on these simulated validation inputs. [Paired scores](tagger_robustness.json) · [Full validation rehearsal](validation_rehearsal.md).
 
 The JSON export includes per-field counts, exact match, and receipt IDs with the most missed and spurious entities. Regenerate from the project root with prepared CORD data and the published B1 best checkpoints:
 

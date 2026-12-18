@@ -157,9 +157,9 @@ Validation field F1 (\%, mean $\pm$ sample SD for learned models).\par\small Sim
 
 \begin{frame}{S10 How well do baselines tolerate OCR noise?}\paceframe{}
 \centering
-\includegraphics[width=.88\linewidth,height=.68\textheight,keepaspectratio]{../runs/baseline_robustness.png}
+\includegraphics[width=.88\linewidth,height=.50\textheight,keepaspectratio]{../runs/baseline_robustness.png}
 
-\small 100 validation receipts. Mean M1 ablation (three seeds) changes in field F1: no boxes $-1.14$, no image $+0.15$, frozen lower layers $-0.69$ percentage points.
+\small LiLT led B2 by 3.49, 5.49 and 4.97 F1 points at low, medium and high noise on 100 validation receipts.\par Mean M1 ablation (three seeds) changes in field F1: no boxes $-1.14$, no image $+0.15$, frozen lower layers $-0.69$ percentage points.
 \end{frame}
 
 \begin{frame}{S11 Human-in-the-Loop Review \& Retrain Cycle}\paceframe{}
@@ -210,14 +210,16 @@ Validation field F1 (\%, mean $\pm$ sample SD for learned models).\par\small Sim
   not start it during the talk.}
 \end{frame}
 
-\begin{frame}{S13 How long does a receipt take on CPU?}\paceframe{}
+\begin{frame}{S13 How long does a receipt take to process?}\paceframe{}
 \centering
 \begin{tabular}{lrr}
 Scope & Median & 95th percentile \\ \hline
 B0 tagging & 0.046 ms & 0.117 ms \\
 B1 tagging & 0.611 ms & 1.229 ms \\
-LiLT tagging & 168 ms & 272 ms \\
-Demo extraction & 15.56 s & 41.47 s
+B2 (Intel CPU) & 72.94 ms & 121.53 ms \\
+LiLT (same Intel CPU) & 88.13 ms & 149.10 ms \\
+LiLT (RTX 5070 Ti) & 15.25 ms & 18.64 ms \\
+CPU demo extraction & 15.56 s & 41.47 s
 \end{tabular}
 
 \bigskip
