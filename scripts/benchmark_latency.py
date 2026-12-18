@@ -1,4 +1,4 @@
-"""Benchmark warm B0, B1 or seed-13 LiLT field tagging on official CORD validation receipts."""
+"""Benchmark warm field tagging on fingerprint-verified CORD validation receipts."""
 import argparse
 import hashlib
 import json
@@ -64,7 +64,7 @@ def measure(model_name, records, checkpoint, reference, device, repeats):
     if model_name == "B0":
         def predict(row):
             return rule_baseline.predict(row["words"], row["boxes"])["labels"]
-    elif model_name == "M2":
+    elif model_name in ("B2", "M1", "M2"):
         import torch
 
         from docvision.evaluation.evaluate import scorer
@@ -72,9 +72,9 @@ def measure(model_name, records, checkpoint, reference, device, repeats):
         with (checkpoint / "model.safetensors").open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if digest != reference["best_checkpoint_sha256"]:
-            raise ValueError("LiLT checkpoint differs from the published seed-13 weights")
+            raise ValueError(f"{model_name} checkpoint differs from the published seed-13 weights")
         torch.set_num_threads(1)
-        tag = scorer("M2", checkpoint, 13, device)
+        tag = scorer(model_name, checkpoint, 13, device)
         metadata.pop("learned_parameters")
         metadata["checkpoint_bytes"] = (checkpoint / "model.safetensors").stat().st_size
         metadata.update(device=device, torch=str(torch.__version__), torch_cpu_threads=1,
@@ -83,7 +83,7 @@ def measure(model_name, records, checkpoint, reference, device, repeats):
             metadata["gpu"] = torch.cuda.get_device_name()
 
         def predict(row):
-            labels = tag(row["words"], row["boxes"], None)["labels"]
+            labels = tag(row["words"], row["boxes"], row.get("image"))["labels"]
             if device == "cuda":
                 torch.cuda.synchronize()
             return labels
@@ -130,7 +130,7 @@ def measure(model_name, records, checkpoint, reference, device, repeats):
                 samples_ms.append(elapsed / 1e6)
                 predicted[index] = tags
     counts = field_scores([r["labels"] for r in records], predicted)["micro"]
-    if model_name in ("B1", "M2") and counts != reference["validation"]["micro"]:
+    if model_name != "B0" and counts != reference["validation"]["micro"]:
         raise ValueError("Timed predictions differ from the validation reference")
     return dict(metadata, calls=len(samples_ms), p50_ms=statistics.median(samples_ms),
                 p95_ms=statistics.quantiles(samples_ms, n=100, method="inclusive")[94],
@@ -141,25 +141,37 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, default=ROOT / "data/raw/cord-v2")
     parser.add_argument("--checkpoint", type=Path, default=ROOT / "checkpoints/b1_seed13/best.pt")
-    parser.add_argument("--lilt-checkpoint", type=Path, help="Benchmark only the published seed-13 LiLT tagger")
+    taggers = parser.add_mutually_exclusive_group()
+    taggers.add_argument("--m1-checkpoint", type=Path, help="Benchmark seed-13 LayoutLMv3 with page images")
+    taggers.add_argument("--b2-checkpoint", type=Path, help="Benchmark seed-13 text-only XLM-R")
+    taggers.add_argument("--lilt-checkpoint", type=Path, help="Benchmark only the published seed-13 LiLT tagger")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu", help="Learned tagger device; B0 always uses CPU")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--output", type=Path, help="Defaults to a separate results file for each benchmark")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be positive")
-    records = validation_records(args.data_root)
-    lilt = args.lilt_checkpoint is not None
-    reference_name = "m2_validation.json" if lilt else "b1_validation.json"
+    if args.m1_checkpoint:
+        from docvision.evaluation.evaluate import load_receipts
+
+        records = load_receipts(args.data_root, "validation", images=True)
+    else:
+        records = validation_records(args.data_root)
+    choices = {"M1": args.m1_checkpoint, "M2": args.lilt_checkpoint, "B2": args.b2_checkpoint}
+    selected = next((name for name, path in choices.items() if path), None)
+    checkpoint = choices[selected] if selected else args.checkpoint
+    reference_name = f"{(selected or 'B1').lower()}_validation.json"
     published = json.loads((ROOT / "runs" / reference_name).read_text())
     reference = next(run for run in published["runs"] if run["seed"] == 13)
     result = {"split": "validation", "receipts": len(records), "batch_size": 1, "repeats": args.repeats,
               "warmup_calls": 10, "cpu": cpu_name(), "os": platform.system(), "python": platform.python_version()}
-    for name in (("M2",) if lilt else ("B0", "B1")):
+    for name in ((selected,) if selected else ("B0", "B1")):
         with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
-            result[name] = pool.submit(measure, name, records, args.lilt_checkpoint or args.checkpoint, reference,
+            result[name] = pool.submit(measure, name, records, checkpoint, reference,
                                        args.device, args.repeats).result()
-    output = args.output or ROOT / "runs" / (f"lilt_latency_{args.device}.json" if lilt else "baseline_latency.json")
+    prefix = {"M1": "layoutlmv3", "M2": "lilt", "B2": "xlmr"}.get(selected)
+    filename = f"{prefix}_latency_{args.device}.json" if prefix else "baseline_latency.json"
+    output = args.output or ROOT / "runs" / filename
     output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 

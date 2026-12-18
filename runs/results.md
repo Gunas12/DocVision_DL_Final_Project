@@ -9,7 +9,7 @@ Owner: user#4. Validation numbers until the agreed test day; every row links to 
 | B0 Rule baseline | 0.6053 | 0.0200 | - | 0.046 / 0.117 | | [Validation counts](baseline_robustness.json) |
 | B1 BiLSTM-CRF | 0.9147 ± 0.0133 | 0.6500 ± 0.0000 | - | 0.611 / 1.229 | | [3 runs](b1_validation.json) |
 | B2 XLM-R (text only) | 0.9639 ± 0.0033 | 0.7900 ± 0.0173 | - | | | [3 runs](b2_validation.json) |
-| M1 LayoutLMv3-base | 0.9718 ± 0.0036 | 0.8233 ± 0.0153 | - | | | [3 runs](m1_validation.json) |
+| M1 LayoutLMv3-base | 0.9718 ± 0.0036 | 0.8233 ± 0.0153 | - | [739.21 / 992.70](layoutlmv3_latency_cpu.json) | | [3 runs](m1_validation.json) |
 | M2 LiLT | 0.9731 ± 0.0004 | 0.7967 ± 0.0208 | - | 167.59 / 272.05 | | [3 runs](m2_validation.json) |
 
 ## Simulated correction effort on the feedback holdout
