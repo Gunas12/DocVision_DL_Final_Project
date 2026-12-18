@@ -1,0 +1,246 @@
+\begin{frame}{S1 DocVision}\paceframe{}
+  \centering
+  \vspace{4mm}
+  {\Large\bfseries Structure-aware document intelligence for receipts}\\[3mm]
+  {\large Read the receipt, check the sums, ask a person only when needed}\\[8mm]
+  Askerov, Agil \quad Mammadli, Esmira \quad Mammadova, Gunash\\
+  Muradov, Ali \quad Murselov, Punhan\\[4mm]
+  \small AI Academy, Deep Learning DLE-AI-202, Cohort II, 20 December 2026
+  \note{30 seconds. Name the product and the user: an accounting operator who types receipts by hand.
+  Say that the talk shows what we built, what we measured, and where it fails.}
+\end{frame}
+
+\begin{frame}{S2 OCR reads words, but the accountant needs structure}\paceframe{}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,
+    box/.style={draw=gray!70,rounded corners=2pt,fill=gray!5,align=left,font=\ttfamily\small},
+    good/.style={draw=teal!70!black,rounded corners=2pt,fill=teal!5,align=left,font=\ttfamily\small},
+    flow/.style={->,very thick,teal!70!black}]
+    \node[font=\bfseries\small] at (-4.2,2.25) {OCR output};
+    \node[box] (ocr) at (-4.2,0.55) {Tea 6.00\\Cake 4.00\\Subtotal 10.00\\Total 10.00\\[-1mm]\rmfamily\scriptsize 8 words, 8 boxes};
+    \node[font=\bfseries\small] at (4.2,2.25) {What the operator needs};
+    \node[good] (st) at (4.2,0.55) {item: Tea \quad price 6.00\\item: Cake \quad price 4.00\\subtotal 10.00 \quad total 10.00\\[-1mm]\rmfamily\scriptsize 6.00 + 4.00 = 10.00 \textcolor{teal!70!black}{\bfseries checked}};
+    \draw[flow] (ocr) -- node[above,font=\small]{DocVision} (st);
+  \end{tikzpicture}
+
+  \medskip
+  Goal: fewer manual corrections per receipt.
+  \note{1 minute. OCR gives text and position, not meaning. Two prices can both be read correctly and still be
+  attached to the wrong rows. Our measure of success is the number of corrections an operator has to make per
+  receipt. Say that we report what we could measure and what we could not.}
+\end{frame}
+
+\begin{frame}{S3 Data: 1,000 receipts, rare fields, one second domain}\paceframe{}
+  \centering
+  \begin{tikzpicture}[x=.0019cm,y=.52cm,font=\small]
+    \foreach \name/\val [count=\i] in {Item name/2100, Price/2093, Quantity/1902, Total/780, Unit price/620, Subtotal/538, Tax/360, Service/98, Discount/63} {
+      \pgfmathsetmacro{\yy}{-\i+0.2}
+      \node[anchor=east] at (-30,\yy) {\name};
+      \ifnum\val<700
+        \fill[orange!80!black] (0,\yy-0.3) rectangle (\val,\yy+0.3);
+      \else
+        \fill[teal!70!black] (0,\yy-0.3) rectangle (\val,\yy+0.3);
+      \fi
+      \node[anchor=west] at (\val+30,\yy) {\val};
+    }
+    \draw[gray] (0,-9.7) -- (0,0.6);
+    \node[anchor=south] at (1000,0.9) {CORD training entities per field (800 receipts)};
+  \end{tikzpicture}
+
+  \smallskip
+  \small CORD: 800 / 100 / 100 receipts. DocBank: 10k / 1k / 1k pages, split by paper.
+  \note{1 minute. CORD is 1,000 Indonesian receipts with the official 800/100/100 split; nine fields, 19 BIO tags.
+  Orange bars are rare fields: service charge and discount have 98 and 63 training entities and only 13 and 6 in
+  validation, so their scores are noisy. Validation has 933 entities, so one entity moves F1 by about 0.1 points.
+  DocBank (12,000 arXiv pages, 13 layout classes) tests the tagger on a second domain; it was split by paper so that
+  neighbouring pages cannot leak. Limits: Indonesian receipts only, and CORD ships perfect OCR text, which is why we built
+  an OCR-noisy evaluation set.}
+\end{frame}
+
+\begin{frame}{S4 End-to-End System Pipeline}\paceframe{}
+  \centering
+  \begin{tikzpicture}[
+    stage/.style={font=\small\bfseries, text=teal!65!black},
+    box/.style={draw=teal!65!black, rounded corners=2pt, fill=teal!5,
+                minimum width=2.65cm, minimum height=1.6cm, align=center},
+    flow/.style={->, thick, teal!70!black}]
+    \node[stage] at (0,1.3) {Receipt};
+    \node[box,fill=gray!5,font=\ttfamily\small] (page) at (0,0) {Tea\quad 6.00};
+    \node[stage] at (3.5,1.3) {OCR};
+    \node[box] (ocr) at (3.5,0) {Words\\$[0,1000]$ boxes};
+    \node[stage] at (7,1.3) {Tag and group};
+    \node[box] (fields) at (7,0) {Item name\\Line price};
+    \node[stage] at (10.5,1.3) {Validate};
+    \node[box] (json) at (10.5,0) {JSON fields\\Review flags};
+    \draw[flow] (page) -- (ocr);
+    \draw[flow] (ocr) -- (fields);
+    \draw[flow] (fields) -- (json);
+  \end{tikzpicture}
+  \note{1 minute. Follow Tea and its price across the row. OCR supplies text
+  and position. The tagger assigns field types and grouping links the fields.
+  A missing total can still flag the receipt after the row is recovered.}
+\end{frame}
+
+\begin{frame}{S5 Models and baselines}\paceframe{}
+  \centering
+  \includegraphics[width=0.9\linewidth,height=0.55\textheight,keepaspectratio]{figures/u2_model_inputs.pdf}
+  \begin{itemize}\small
+    \item One interface: every tagger labels each word and returns its probabilities.
+    \item B2 asks how far text alone goes.
+    \item M1 vs M2: does the image add anything beyond layout?
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{S6 Training and compute}\paceframe{}
+  \centering
+  \includegraphics[width=\linewidth,height=0.6\textheight,keepaspectratio]{figures/u2_training.pdf}
+  \begin{itemize}\small
+    \item Same recipe for all: AdamW, warm-up, effective batch 8, bf16, early stopping.
+    \item Every run resumable; peak memory at most 5.2 GiB on one RTX 5070 Ti.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{S7 Which price belongs to the tea?}\paceframe{}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,field/.style={draw=teal!70!black,rounded corners=2pt,fill=white,minimum height=6mm,font=\ttfamily}]
+\filldraw[fill=gray!5,draw=gray!45] (-4,-1.6) rectangle (4,1.6);
+\node[font=\small\bfseries] at (0,1.18) {Receipt};
+\node[field] (tea) at (-2.6,.45) {Tea}; \node[field] (p1) at (2.6,.43) {6.00};
+\node[field] (cake) at (-2.6,-.64) {Cake}; \node[field] (p2) at (2.6,-1.06) {4.00};
+\draw[->,very thick,teal!75!black] (tea) -- (p1);
+\draw[->,very thick,teal!75!black] (cake) -- (p2);
+\end{tikzpicture}
+
+\medskip Validation link F1: rows \RowRelationF\%; learned \HeadRelationF\% (three-seed mean).
+  \note{1 minute. Two prices can be read correctly and still belong to the wrong
+  row. Row grouping links fields by vertical distance. The learned head scores
+  each pair from the LiLT word vectors and the box differences. Its 95\%
+  bootstrap interval overlaps with that of the row method.}
+\end{frame}
+
+\begin{frame}{S8 Which errors reach review?}\paceframe{}
+\centering
+\begin{tikzpicture}[x=.085cm,y=.62cm,font=\small]
+\node[anchor=east] at (0,3.5) {Precision};
+\node[anchor=east] at (0,1.2) {Recall};
+\fill[gray!65] (0,3.58) rectangle (\RowFlagPrecision,4.22);\node[anchor=east,text=white,font=\bfseries\footnotesize] at (\RowFlagPrecision,3.90) {\RowFlagPrecision\%};
+\fill[teal!75!black] (0,2.73) rectangle (\HeadFlagPrecision,3.37);\node[anchor=east,text=white,font=\bfseries\footnotesize] at (\HeadFlagPrecision,3.05) {\HeadFlagPrecision\%};
+\fill[gray!65] (0,1.33) rectangle (\RowFlagRecall,1.97);\node[anchor=east,text=white,font=\bfseries\footnotesize] at (\RowFlagRecall,1.65) {\RowFlagRecall\%};
+\fill[teal!75!black] (0,0.48) rectangle (\HeadFlagRecall,1.12);\node[anchor=east,text=white,font=\bfseries\footnotesize] at (\HeadFlagRecall,0.80) {\HeadFlagRecall\%};
+\draw[gray] (0,-.05)--(100,-.05);
+\foreach \x in {0,50,100}{\node[below] at (\x,-.05){\x\%};}
+\end{tikzpicture}
+
+\small \textcolor{gray}{Rows}: \RowErroneous{} erroneous receipts. \textcolor{teal!75!black}{Learned}: \HeadErroneous. Same 100 receipts.
+
+Better links leave fewer errors, but a smaller share of them is flagged.
+  \note{1 minute. Precision: how many flagged receipts were really wrong.
+  Recall: how many wrong receipts were flagged. The learned head leaves fewer
+  wrong receipts, but its flags are less precise and miss more of them. Each
+  method has its own set of wrong receipts. The intervals overlap, so 100
+  receipts do not settle the difference.}
+\end{frame}
+
+\begin{frame}{S9 Which model extracts receipt fields best?}\paceframe{}
+\centering
+\begin{tikzpicture}[x=.077cm,y=.69cm,font=\small]
+\foreach \name/\v/\y/\spread in {B0 rules/60.53/4/{},B1 BiLSTM-CRF/91.47/3/{\pm1.33},B2 XLM-R/96.39/2/{\pm0.33},M1 LayoutLMv3/97.18/1/{\pm0.36},M2 LiLT/97.31/0/{\pm0.04}}{
+  \node[anchor=east] at (0,\y) {\name};
+  \fill[teal!75!black] (0,\y-.22) rectangle (\v,\y+.22);
+  \node[anchor=west] at (\v,\y) {$\v\spread$};}
+\draw[gray] (0,-.48)--(100,-.48);
+\foreach \v in {0,50,100}{\node[below] at (\v,-.48) {\v};}
+\end{tikzpicture}
+
+Validation field F1 (\%, mean $\pm$ sample SD for learned models).\par\small Simulated edits per holdout receipt: base rows 7.78; learned grouping 6.40; retrained row fallback 6.44.
+\end{frame}
+
+\begin{frame}{S10 How well do baselines tolerate OCR noise?}\paceframe{}
+\centering
+\includegraphics[width=.88\linewidth,height=.68\textheight,keepaspectratio]{../runs/baseline_robustness.png}
+
+\small 100 validation receipts. Mean M1 ablation (three seeds) changes in field F1: no boxes $-1.14$, no image $+0.15$, frozen lower layers $-0.69$ percentage points.
+\end{frame}
+
+\begin{frame}{S11 Human-in-the-Loop Review \& Retrain Cycle}\paceframe{}
+  \centering
+  \begin{tikzpicture}[
+    review stage/.style={draw=teal!70!black, rounded corners=2pt, fill=teal!5,
+                         minimum width=3.8cm, minimum height=1cm, align=center},
+    flow/.style={->, thick, teal!70!black}]
+    \node[review stage] (extract) at (0,1.25) {Extract fields};
+    \node[review stage] (review) at (6.5,1.25) {Correct flagged fields};
+    \node[review stage] (store) at (6.5,-1.25) {Save JSONL feedback};
+    \node[review stage] (train) at (0,-1.25) {Fine-tune checkpoint};
+    \draw[flow] (extract) -- (review);
+    \draw[flow] (review) -- (store);
+    \draw[flow] (store) -- node[below,font=\small]{Align words} (train);
+    \draw[flow,dashed] (train) -- node[right,font=\small]{Select checkpoint} (extract);
+  \end{tikzpicture}
+  \note{1 minute. Each saved correction keeps the original prediction.
+  Preview counts records whose corrected text aligns to OCR words.
+  Training is opt-in and requires a checkpoint and two aligned examples.
+  The dashed arrow is the operator selecting the checkpoint for later inference.}
+\end{frame}
+
+\begin{frame}{S12 Live Demo Walkthrough}\paceframe{}
+  \centering
+  \begin{tikzpicture}[
+    screen/.style={draw=gray!55, rounded corners=2pt, fill=gray!5,
+                   minimum width=3.75cm, minimum height=2.8cm},
+    heading/.style={font=\bfseries, text=teal!65!black},
+    action/.style={font=\small, align=center}]
+    \foreach \x in {0,4.65,9.3}{
+      \node[screen] at (\x,0) {};
+      \draw[gray!40] (\x-1.86,.4) -- (\x+1.86,.4);
+    }
+    \node[heading] at (0,.87) {Upload \& Queue};
+    \node[action] at (0,-.43) {Process uploads\\Find flagged receipt};
+    \node[heading] at (4.65,.87) {Review};
+    \node[action] at (4.65,-.43) {Check printed total\\Save corrections};
+    \node[heading] at (9.3,.87) {Dashboard};
+    \node[action] at (9.3,-.43) {Export corrections\\Preview retraining};
+    \draw[->,thick,teal!70!black] (1.95,0) -- (2.68,0);
+    \draw[->,thick,teal!70!black] (6.6,0) -- (7.33,0);
+  \end{tikzpicture}
+  \note{2 minutes. Process a receipt image, then switch to Review and open
+  the flagged document. Read the warning, locate the printed total, and
+  save the corrected field. On the Dashboard, export the record and show how
+  many corrections align with OCR words. Point to Fine-tune LiLT on CPU, but do
+  not start it during the talk.}
+\end{frame}
+
+\begin{frame}{S13 How long does a receipt take on CPU?}\paceframe{}
+\centering
+\begin{tabular}{lrr}
+Scope & Median & 95th percentile \\ \hline
+B0 tagging & 0.046 ms & 0.117 ms \\
+B1 tagging & 0.611 ms & 1.229 ms \\
+LiLT tagging & 168 ms & 272 ms \\
+Demo extraction & 15.56 s & 41.47 s
+\end{tabular}
+
+\bigskip
+Ten images through EasyOCR, LiLT, grouping and validation. Peak process memory: 3.85 GiB.
+\end{frame}
+
+\begin{frame}{S14 What we found and where it stops}\paceframe{}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,
+    head/.style={font=\bfseries\small,anchor=west},
+    item/.style={font=\small,anchor=west,text width=6.2cm}]
+    \node[head,text=teal!65!black] at (-6.3,2.0) {Found (validation, 3 seeds)};
+    \node[item] at (-6.3,1.1) {Pretraining: 0.915 to 0.964 F1};
+    \node[item] at (-6.3,0.2) {Layout: 0.973, on similar amounts};
+    \node[item] at (-6.3,-0.7) {Image: no measurable gain};
+    \draw[gray!60] (0,2.3) -- (0,-1.1);
+    \node[head,text=orange!80!black] at (0.4,2.0) {Limits};
+    \node[item] at (0.4,1.1) {100 validation receipts};
+    \node[item] at (0.4,0.2) {No per-model tuning};
+    \node[item] at (0.4,-0.7) {Clean OCR text, no real reviewers};
+  \end{tikzpicture}
+  \note{30 to 60 seconds. Three findings, three limits, in that order. Say plainly what was not measured:
+  the end-to-end reduction of corrections with real reviewers and any effect of OCR noise unless the results
+  slides S9 and S10 show it. Next steps: controlled ablation inside one model, noisy-OCR training, class weights for
+  rare fields, a pilot with real reviewers.}
+\end{frame}
