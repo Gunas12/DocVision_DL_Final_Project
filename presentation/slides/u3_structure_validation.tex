@@ -10,6 +10,10 @@
 \end{tikzpicture}
 
 \medskip Validation link F1: rows \RowRelationF\%; learned \HeadRelationF\% (three-seed mean).
+  \note{1 minute. Two prices can be read correctly and still belong to the wrong
+  row. Row grouping links fields by vertical distance. The learned head scores
+  each pair from the LiLT word vectors and the box differences. Its 95\%
+  bootstrap interval overlaps with that of the row method.}
 \end{frame}
 \begin{frame}{S8 Which errors reach review?}
 \centering
@@ -25,4 +29,11 @@
 \end{tikzpicture}
 
 \small \textcolor{gray}{Rows}: \RowErroneous{} erroneous receipts. \textcolor{teal!75!black}{Learned}: \HeadErroneous. Same 100 receipts.
+
+Better links leave fewer errors, but a smaller share of them is flagged.
+  \note{1 minute. Precision: how many flagged receipts were really wrong.
+  Recall: how many wrong receipts were flagged. The learned head leaves fewer
+  wrong receipts, but its flags are less precise and miss more of them. Each
+  method has its own set of wrong receipts. The intervals overlap, so 100
+  receipts do not settle the difference.}
 \end{frame}
