@@ -1,0 +1,3 @@
+inherit: ../layoutlmv3.yaml
+ablation:
+  use_image: false
