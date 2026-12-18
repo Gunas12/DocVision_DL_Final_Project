@@ -46,7 +46,7 @@ receipt. DocBank is a second dataset used for experiments only and has no screen
 
 | Upload and queue                                         | Review                                                                     |
 | -------------------------------------------------------- | -------------------------------------------------------------------------- |
-| ![Upload and queue](docs/ui_mockups/01_upload_queue.png) | ![Review screen with field boxes and flags](docs/ui_mockups/02_review.png) |
+| ![Upload and queue](docs/ui_mockups/01_upload_queue.png) | ![Review screen with field boxes and flags](docs/ui_mockups/02_review_screen.png) |
 
 | Dashboard                                                         |
 | ----------------------------------------------------------------- |
