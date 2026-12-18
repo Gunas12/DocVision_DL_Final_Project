@@ -11,18 +11,29 @@ mounts the same checkpoint, relation head and feedback directory. The demo
 model is LiLT. If the trained files are missing, the service logs a warning and
 falls back to the B0 rules and row grouping.
 
-% Source: docs/compute_plan.md, M1 LayoutLMv3-base on CORD.
-The M1 LayoutLMv3 tagger has 125.9 million parameters. Its model-only
-checkpoint occupies 0.48~GB on disk. A checkpoint with optimizer state takes
-1.44~GB and is needed to resume training. On 100 CORD validation receipts
-with annotated words and boxes, M1 reached a strict entity F1 of
-$0.9718 \pm 0.0036$ across three seeds. This measures extraction from
-annotated inputs. The deployed pipeline also incurs OCR errors and OCR time.
+% Sources: runs/m2_validation.json, runs/lilt_latency_cpu.json, runs/demo_cpu_latency.json.
+LiLT has 130.2 million parameters, and its model-only checkpoint occupies
+0.52~GB on disk. On 100 CORD validation receipts with annotated words and
+boxes, it reached a strict entity F1 of $0.9731 \pm 0.0004$ across three seeds.
+This measures extraction from annotated inputs. The deployed pipeline also
+incurs OCR errors and OCR time.
 
-% TODO(u5): update from final runs/results.md
-% Insert CPU end-to-end p50/p95 latency, peak process RAM, held-out field F1,
-% and review effort when the team publishes the corresponding measurements.
-The dashboard times inference per page and reports the median and 95th
-percentile for the current queue. Benchmark values for CPU p50/p95 latency,
-peak process RAM, held-out field F1, and comparative review effort are
-pending.
+\textbf{Latency and memory.} We timed ten demo images on one CPU thread of a
+server processor (AMD EPYC 9V74). Tagging alone takes 0.17~s at the median and
+0.27~s at the 95th percentile. A full extraction with EasyOCR, LiLT, the
+relation head and the validation rules takes 15.6~s and 41.5~s, so OCR dominates
+the waiting time. Peak process memory is 3.85~GiB. The times exclude startup,
+upload and human review, and ten images give only a rough 95th percentile.
+
+\textbf{Cost.} The mean extraction time of 17.9~s means about 5.0 process-hours
+for 1,000 receipts. Multiplying by the hourly price of a machine with at least
+4~GiB of free memory gives the compute cost. We did not measure a cloud bill.
+No GPU is needed for inference.
+
+% Source: runs/review_effort.json.
+\textbf{Review effort.} On 50 held-out receipts with simulated OCR noise, row
+grouping left 7.78 field edits per receipt, the learned relation head 6.40, and
+the retrained model 6.44. The retrained model uses row grouping, because the
+head belongs to the original weights. With row grouping in both, retraining
+removed 1.34 edits per receipt. These counts come from simulated corrections,
+not from timed human work.
