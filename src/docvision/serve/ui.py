@@ -291,12 +291,12 @@ def _upload_screen(
 ) -> None:
     st.title("Upload and queue")
     uploads = st.file_uploader(
-        "Add receipt or invoice images",
+        "Add receipt images",
         type=["jpg", "jpeg", "png", "pdf"],
         accept_multiple_files=True,
     )
     st.caption(
-        "JPG, PNG or unlocked PDF (up to 20 pages). Each page is processed separately."
+        "Receipts only. JPG, PNG or unlocked PDF (up to 20 pages). Each page is processed separately."
     )
     if uploads and st.button("Process uploads", type="primary"):
         from docvision.pipeline.infer import infer
