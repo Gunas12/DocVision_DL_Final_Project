@@ -3,7 +3,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from docvision.models.rule_baseline import predict
-from docvision.postprocess.decode import decode, parse_amount, structure
+from docvision.postprocess.decode import (
+    decode,
+    parse_amount,
+    parse_quantity,
+    structure,
+)
 from docvision.postprocess.grouping import group_items
 
 
@@ -47,6 +52,14 @@ class DecodeTests(unittest.TestCase):
         self.assertEqual(sorted(map(len, group_items(spans))), [1, 2])
         with self.assertRaises(ValueError):
             decode([], [], ["O"], [])
+
+    def test_quantity_multiplier_signs(self):
+        for text in ("2", "2x", "x2", "2 X", "X 2", "2\u00d7"):
+            with self.subTest(text=text):
+                self.assertEqual(parse_quantity(text), 2)
+        for text in ("", "x", "xx2", "2xl", "box"):
+            with self.subTest(text=text):
+                self.assertIsNone(parse_quantity(text))
 
     def test_baseline_and_structure(self):
         words = ["Green", "Tea", "2", "3.00", "6.00", "Total", "6.00"]

@@ -30,6 +30,12 @@ def parse_amount(text):
     return value if math.isfinite(value) else None
 
 
+def parse_quantity(text):
+    """Read a count with an optional multiplier sign: ``2``, ``2x``, ``x2``, ``2 X``."""
+    s = re.sub(r"^[x\u00d7]\s*|\s*[x\u00d7]$", "", text.strip(), flags=re.IGNORECASE)
+    return parse_amount(s)
+
+
 @dataclass
 class Span:
     kind: str
