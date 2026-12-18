@@ -11,19 +11,30 @@ B2, and every M2 seed scores above every B2 seed. B2 loses most on subtotal (0.9
 charge (0.792 against 0.830) and unit price (0.898 against 0.922), while quantities and item prices are recognised
 equally well from text alone (0.991 against 0.989 and 0.973 against 0.975). These amounts look alike as text, so
 the position of a word on the receipt is the likely extra cue. B2 and M2 also differ in their backbone
-(multilingual XLM-R against English RoBERTa), so this comparison alone does not isolate layout; the ablations of M1
-change one signal at a time within one model.
+(multilingual XLM-R against English RoBERTa), so this comparison alone does not isolate layout. The ablations of
+M1 change one signal at a time within one model (Table~\ref{tab:u4-ablation}) and confirm it: with the word boxes
+set to zero, entity F1 falls by 1.14 points on average and on every seed ($-0.72$, $-1.11$ and $-1.60$ points),
+and exact match falls from 82.33\% to 77.33\%.
 
-On entity F1 the image gives no measurable gain on CORD. M1 (0.9718) and M2 (0.9731) are not separated: the
-same-seed differences change sign ($+0.26$, $+0.37$ and $-0.25$ points for M2 minus M1), and the per-field
-differences go both ways (price 0.989 for M2 against 0.975 for M1, but subtotal 0.958 against 0.978 and tax 0.940
-against 0.954). M1 also varies more across seeds (standard deviation 0.36 against 0.04 points). This statement
-holds for entity F1 only. On exact match, the share of receipts with every word labelled correctly, M1 is ahead:
-82.33\% against 79.67\% (standard deviations 1.53 and 2.08 points). The gap of about 2.7 receipts in 100 is
-1.8 times its standard error over three seeds, so it is suggestive but not established. The image is not free:
-M1 needs 0.62~s per optimizer step against 0.44~s and processes about half as many receipts per second
-(Table~\ref{tab:modelcost}). On this data M2 is therefore the better trade-off for the product unless fully
+On entity F1 the image gives no measurable gain on CORD. Within M1, removing the image branch changes entity F1 by
+$+0.79$, $+0.32$ and $-0.67$ points on the three seeds (97.33\% against 97.18\% on average). Across models, M1
+(0.9718) and M2 (0.9731) are not separated either: the same-seed differences change sign ($+0.26$, $+0.37$ and
+$-0.25$ points for M2 minus M1), and the per-field differences go both ways (price 0.989 for M2 against 0.975 for
+M1, but subtotal 0.958 against 0.978 and tax 0.940 against 0.954). M1 also varies more across seeds (standard
+deviation 0.36 against 0.04 points). This statement holds for entity F1 only. On exact match, the share of receipts
+with every word labelled correctly, M1 is ahead: 82.33\% against 79.67\% (standard deviations 1.53 and 2.08
+points). The gap of about 2.7 receipts in 100 is 1.8 times its standard error over three seeds, so it is suggestive
+but not established. The ablation shows that this lead does not come from the image: M1 without its image branch
+reaches 83.33\% (standard deviation 2.52 points). If the gap is real, it comes from other differences between the
+two models, such as their pre-training. The image is not free: M1 needs 0.62~s per optimizer step against 0.44~s
+for M2 and processes about half as many receipts per second (Table~\ref{tab:modelcost}); within M1, removing the
+image cuts the step to about 0.24~s. On this data M2 is therefore the better trade-off for the product unless fully
 correct receipts matter more than speed and licence.
+
+Freezing the embeddings and the lower six of the twelve encoder layers of M1 costs 0.69 points of entity F1 on
+average, with a loss on every seed ($-0.48$, $-0.70$ and $-0.89$ points), and exact match falls to 78.00\%. In
+exchange it halves the peak GPU memory of training (1.17 against 2.37~GiB). With 16~GB available, full
+fine-tuning is affordable here; freezing is worth it only on a smaller GPU.
 
 \subsection{Error patterns}
 The validation split contains 933 entities, so one entity moves the overall F1 by about 0.1 points, and
