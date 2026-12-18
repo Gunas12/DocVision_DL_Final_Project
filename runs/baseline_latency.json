@@ -1,0 +1,47 @@
+{
+  "split": "validation",
+  "receipts": 100,
+  "batch_size": 1,
+  "repeats": 5,
+  "warmup_calls": 10,
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "os": "Linux",
+  "python": "3.12.16",
+  "B0": {
+    "device": "cpu",
+    "learned_parameters": 0,
+    "checkpoint_bytes": 0,
+    "calls": 500,
+    "p50_ms": 0.045969499999999996,
+    "p95_ms": 0.11746205,
+    "process_peak_rss_mib": 18.19921875,
+    "entity_counts": {
+      "support": 933,
+      "predicted": 1261,
+      "correct": 664,
+      "precision": 0.5265662172878668,
+      "recall": 0.7116827438370846,
+      "f1": 0.6052871467639015
+    }
+  },
+  "B1": {
+    "device": "cpu",
+    "learned_parameters": 226402,
+    "checkpoint_bytes": 956982,
+    "torch": "2.6.0+cpu",
+    "torch_cpu_threads": 1,
+    "checkpoint_sha256": "3e73352d2bb3c412d676335093c77b877292cd0090aeabb5aec5021fd6b588a6",
+    "calls": 500,
+    "p50_ms": 0.610769,
+    "p95_ms": 1.2286844500000003,
+    "process_peak_rss_mib": 213.2734375,
+    "entity_counts": {
+      "support": 933,
+      "predicted": 934,
+      "correct": 860,
+      "precision": 0.9207708779443254,
+      "recall": 0.9217577706323687,
+      "f1": 0.9212640599892876
+    }
+  }
+}
