@@ -1,0 +1,29 @@
+{
+  "split": "validation",
+  "receipts": 100,
+  "batch_size": 1,
+  "repeats": 5,
+  "warmup_calls": 10,
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "os": "Windows",
+  "python": "3.12.10",
+  "M2": {
+    "device": "cpu",
+    "checkpoint_bytes": 520764476,
+    "torch": "2.15.0+cu132",
+    "torch_cpu_threads": 1,
+    "checkpoint_sha256": "dffe1d42a8cb7c389d6ed169139b267b7a7c9dd13063755190385476c64d9a0e",
+    "calls": 500,
+    "p50_ms": 88.1263,
+    "p95_ms": 149.097745,
+    "process_peak_rss_mib": null,
+    "entity_counts": {
+      "support": 933,
+      "predicted": 941,
+      "correct": 912,
+      "precision": 0.9691817215727949,
+      "recall": 0.977491961414791,
+      "f1": 0.9733191035218783
+    }
+  }
+}
