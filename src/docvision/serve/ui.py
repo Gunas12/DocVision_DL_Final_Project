@@ -131,11 +131,12 @@ def _corrected_field_counts(
 
 
 def _document_box_entries(document: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """List (field path, value); paths match the ``field`` of a review flag."""
     entries = []
-    for item in document.get("menu", []):
+    for index, item in enumerate(document.get("menu", [])):
         if isinstance(item, dict):
             entries.extend(
-                (key, value)
+                (f"menu[{index}].{key}", value)
                 for key, value in item.items()
                 if isinstance(value, dict) and value.get("box")
             )
@@ -146,6 +147,21 @@ def _document_box_entries(document: dict[str, Any]) -> list[tuple[str, dict[str,
     return entries
 
 
+def _box_color(
+    path: str, value: dict[str, Any], flags: list[dict[str, Any]], threshold: float
+) -> str:
+    kinds = {
+        flag.get("kind")
+        for flag in flags
+        if flag.get("field", "").casefold() == path.casefold()
+    }
+    if kinds & {"arithmetic", "format"}:
+        return "#dc2626"
+    if "low_confidence" in kinds or float(value.get("confidence", 0.0)) < threshold:
+        return "#facc15"
+    return _FIELD_COLORS.get(path.rpartition(".")[2], "#2563eb")
+
+
 def _image_with_boxes(image_bytes: bytes, document: dict[str, Any], threshold: float):
     from PIL import ImageDraw
 
@@ -154,7 +170,7 @@ def _image_with_boxes(image_bytes: bytes, document: dict[str, Any], threshold: f
     image = load_image(image_bytes)
     draw = ImageDraw.Draw(image)
     flags = document.get("review_flags", [])
-    for field_name, value in _document_box_entries(document):
+    for path, value in _document_box_entries(document):
         x1, y1, x2, y2 = value["box"]
         bounds = (
             round(x1 * image.width / 1000),
@@ -162,22 +178,7 @@ def _image_with_boxes(image_bytes: bytes, document: dict[str, Any], threshold: f
             round(x2 * image.width / 1000),
             round(y2 * image.height / 1000),
         )
-        kind = next(
-            (
-                flag.get("kind")
-                for flag in flags
-                if flag.get("field", "").casefold().endswith(field_name.casefold())
-            ),
-            None,
-        )
-        confidence = float(value.get("confidence", 0.0))
-        color = (
-            "#dc2626"
-            if kind in ("arithmetic", "format")
-            else "#facc15"
-            if kind == "low_confidence" or confidence < threshold
-            else _FIELD_COLORS.get(field_name, "#2563eb")
-        )
+        color = _box_color(path, value, flags, threshold)
         draw.rectangle(bounds, outline=color, width=3)
     return image
 
