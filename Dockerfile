@@ -7,9 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/src \
     HF_HOME=/home/app/.cache/huggingface
 
-# System packages: libglib2.0-0 for EasyOCR / OpenCV (headless), poppler-utils so that pdf2image can read PDF uploads.
+# System package: libglib2.0-0 for EasyOCR / OpenCV (headless). PDF uploads use PyMuPDF (pip), so no Poppler is needed.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libglib2.0-0 poppler-utils \
+    && apt-get install -y --no-install-recommends libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home --uid 1000 app
@@ -19,11 +19,8 @@ WORKDIR /app
 # index so that EasyOCR does not pull a CUDA build of torch from PyPI.
 RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 
-# requirements-demo.txt is owned by user#5. It does not list transformers and pyyaml, which
-# docvision.models.*_tagger need to load a checkpoint, so they are installed here (versions as in
-# docs/compute_plan.md). Remove this line once user#5 adds them to requirements-demo.txt.
 COPY requirements-demo.txt .
-RUN pip install -r requirements-demo.txt transformers==5.24.1 pyyaml
+RUN pip install -r requirements-demo.txt
 
 COPY src ./src
 COPY configs ./configs

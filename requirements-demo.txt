@@ -1,3 +1,5 @@
+# Demo: FastAPI service and Streamlit review UI (Dockerfile installs this file; owner: user#5).
+# PyTorch is not listed here: the Dockerfile installs the CPU build first, and on a laptop it comes from requirements.txt.
 fastapi
 uvicorn
 streamlit
@@ -7,4 +9,9 @@ pydantic
 requests
 httpx
 python-multipart
-pdf2image
+# PDF upload: PyMuPDF is a normal pip package and needs no Poppler or other system program (works on Windows).
+pymupdf
+# Needed to load a trained checkpoint (same versions as training, see docs/compute_plan.md).
+transformers==5.24.1
+pyyaml
+numpy

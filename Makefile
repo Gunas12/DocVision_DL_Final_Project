@@ -1,4 +1,7 @@
-.PHONY: setup test lint data data-docbank reproduce freeze docker report slides leftovers
+.PHONY: demo setup test lint data data-docbank reproduce freeze docker report slides leftovers
+
+demo:
+	streamlit run src/docvision/serve/ui.py
 
 setup:
 	python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt pytest ruff

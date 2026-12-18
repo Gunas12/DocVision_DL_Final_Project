@@ -7,6 +7,16 @@ person, and fine-tunes the model on the corrections.
 Deep Learning final project (DLE-AI-202, Cohort II 2026, AI Academy), Track 3: industry product.
 Release: tag `v1.0-final`.
 
+|              |                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Project**  | Structure-Aware Document Intelligence                                                                                                            |
+| **Topics**   | Document AI; Computer Vision; NLP; Information Extraction                                                                                        |
+| **Goal**     | Build an end-to-end document extraction system that models layout and field relationships, validates outputs and incorporates review corrections |
+| **Methods**  | Layout-aware Transformers; token labeling; relation extraction                                                                                   |
+| **Datasets** | [CORD](https://github.com/clovaai/cord) · [DocBank](https://github.com/doc-analysis/DocBank)                                                     |
+| **Metrics**  | Field F1; exact match; latency; review effort                                                                                                    |
+| **Track**    | Industry product (Product / Enterprise AI)                                                                                                       |
+
 ## What it does
 
 ```mermaid
@@ -27,6 +37,18 @@ flowchart LR
 - **Fields:** item name, quantity, unit price, price, subtotal, tax, service charge, discount and total (9 fields, 19 BIO tags).
 - **Why not only OCR:** OCR returns text and position, not which price belongs to which item, and two swapped prices
   leave the sums unchanged. A layout-aware tagger, a line-item linker and checks on the sums address this.
+
+## Demo screenshots
+
+The Streamlit review UI (`streamlit run src/docvision/serve/ui.py`, or `docker compose up`) has four screens.
+
+| Upload and queue                                             | Review                                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| ![Upload and queue](docs/ui_screenshots/01_upload_queue.png) | ![Review screen with field boxes and flags](docs/ui_screenshots/02_review.png) |
+
+| DocBank pages                                              | Dashboard                                                             |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| ![DocBank page layout](docs/ui_screenshots/03_docbank.png) | ![Dashboard with review effort](docs/ui_screenshots/04_dashboard.png) |
 
 ## Models compared
 
@@ -89,6 +111,25 @@ EasyOCR and the tokenizer download their files; they are cached in Docker volume
 Saved corrections are appended to `data/feedback/corrections.jsonl`.
 Set `DOCVISION_MODEL_NAME=layoutlmv3` (and place `checkpoints/layoutlmv3/`) to demo LayoutLMv3 instead.
 
+### Demo on your own computer (without Docker)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # Windows (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements.txt
+streamlit run src/docvision/serve/ui.py
+```
+
+PDF upload needs no extra program (PyMuPDF is installed by pip). The UI finds trained weights by itself: copy the
+folders written by `train_tagger.py` anywhere below `checkpoints/` (for example `checkpoints/lilt/` for the receipt
+model and `checkpoints/docbank/` for the DocBank model) and put `relation_head_lilt.npz` next to them. The sidebar shows
+which checkpoint and which line-item method are in use; without a checkpoint the demo falls back to the rule
+baseline B0. Set `DOCVISION_CHECKPOINTS` to search another folder.
+
+**Retraining from corrections.** Save corrections on the Review screen, then use _Retrain model_ on the Dashboard.
+It fine-tunes the LiLT checkpoint on the CPU for a few steps (resumable) and writes
+`checkpoints/feedback-finetune/last`; tick _Use retrained model_ in the sidebar to try it.
+
 ### Development
 
 ```bash
@@ -132,16 +173,19 @@ docs/            compute plan, UI specification and mockups, contribution notes
 
 ## Data and licences
 
-| Item                    | Licence                                                                                        |
-| ----------------------- | ---------------------------------------------------------------------------------------------- |
-| Code in this repository | MIT ([LICENSE](LICENSE))                                                                       |
-| CORD v2                 | CC BY 4.0                                                                                      |
-| DocBank                 | Apache-2.0                                                                                     |
-| LiLT weights            | MIT                                                                                            |
-| LayoutLMv3 weights      | CC BY-NC-SA 4.0 (non-commercial): fine for this academic project, not for a commercial product |
-| XLM-R weights           | MIT                                                                                            |
+| Dataset | Used for                                                     | Size                                                                   | Licence    | Links                                                                                                                     |
+| ------- | ------------------------------------------------------------ | ---------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| CORD v2 | main dataset: fields, line items, review UI                  | 1,000 receipts (official split 800 / 100 / 100)                        | CC BY 4.0  | [GitHub](https://github.com/clovaai/cord) · [Hugging Face](https://huggingface.co/datasets/naver-clova-ix/cord-v2)        |
+| DocBank | second dataset: page layout tagger, DocBank screen of the UI | own 12,000-page subset (10,000 / 1,000 / 1,000) of 500,000 arXiv pages | Apache-2.0 | [GitHub](https://github.com/doc-analysis/DocBank) · [Hugging Face](https://huggingface.co/datasets/liminghao1630/DocBank) |
 
-Check the model cards again before any use outside this course.
+| Pretrained model   | Licence                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| LiLT weights       | MIT                                                                                            |
+| XLM-R weights      | MIT                                                                                            |
+| LayoutLMv3 weights | CC BY-NC-SA 4.0 (non-commercial): fine for this academic project, not for a commercial product |
+
+This repository is a course project and carries no open-source licence for its own code. The datasets and model
+weights above keep their own licences. Check the dataset and model cards again before any use outside this course.
 
 ## Limitations
 
