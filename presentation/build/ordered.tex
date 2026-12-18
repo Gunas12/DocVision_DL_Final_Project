@@ -177,10 +177,17 @@ Validation field F1 (\%, mean $\pm$ sample SD for learned models).\par\small Sim
     \draw[flow] (store) -- node[below,font=\small]{Align words} (train);
     \draw[flow,dashed] (train) -- node[right,font=\small]{Select checkpoint} (extract);
   \end{tikzpicture}
+
+  \medskip
+  Field edits per receipt with row grouping: 7.78 before retraining, 6.44 after.\par
+  \small With the learned head, no retraining: 6.40. Simulated corrections, 50 held-out receipts.
   \note{1 minute. Each saved correction keeps the original prediction.
   Preview counts records whose corrected text aligns to OCR words.
   Training is opt-in and requires a checkpoint and two aligned examples.
-  The dashed arrow is the operator selecting the checkpoint for later inference.}
+  The dashed arrow is the operator selecting the checkpoint for later inference.
+  Retraining saves 1.34 edits per receipt when both models group by rows. The
+  relation head fits only the original weights, so the deployed retrained model
+  is not better than the original model with its head. Say this openly.}
 \end{frame}
 
 \begin{frame}{S12 Live Demo Walkthrough}\paceframe{}

@@ -76,8 +76,8 @@ Details, per-field scores and the discussion are in the report (`report/`) and i
 | M1 LayoutLMv3        | 0.972 +- 0.004 | 0.62 s per optimizer step, about half the throughput of M2 |
 | M2 LiLT              | 0.973 +- 0.000 | most stable across seeds                                   |
 
-Line-item linking on validation: link F1 88.3% (geometric heuristic) against 90.2% (learned relation head).
-On the same 100 receipts the number of receipts with at least one error is 28 against 23.
+Line-item linking on validation: link F1 88.7% (geometric heuristic) against 91.7% (learned relation head).
+On the same 100 receipts the number of receipts with at least one error is 30 against 26.
 
 What the numbers do and do not show:
 
