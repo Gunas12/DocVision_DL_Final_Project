@@ -53,12 +53,15 @@ def test_review_effort_stages_keep_their_order(tmp_path):
     path = tmp_path / "review_effort.json"
     assert _review_effort_stages(path) == {}
     path.write_text(
-        '{"stages": [{"name": "Tagger", "corrections_per_document": 2},'
-        ' {"name": "+ rules", "corrections_per_document": 1.5}]}',
+        '{"stages": {"base_rows": {"field_edits_per_receipt": 2},'
+        ' "other": {"field_edits_per_receipt": 1.5}}}',
         encoding="utf-8",
     )
 
-    assert list(_review_effort_stages(path).items()) == [("Tagger", 2), ("+ rules", 1.5)]
+    assert list(_review_effort_stages(path).items()) == [
+        ("Row grouping", 2),
+        ("other", 1.5),
+    ]
 
 
 def test_model_selection_follows_the_environment(monkeypatch):
