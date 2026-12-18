@@ -106,7 +106,12 @@ def _join_split_amounts(
         tail, tail_box = joined[match]
         used = re.findall(r"[.,]", head[1])
         separator = head[2].strip("_") or (used[-1] if used else ",")
-        union = (box[0], min(box[1], tail_box[1]), tail_box[2], max(box[3], tail_box[3]))
+        union = (
+            box[0],
+            min(box[1], tail_box[1]),
+            tail_box[2],
+            max(box[3], tail_box[3]),
+        )
         height = min(box[3] - box[1], tail_box[3] - tail_box[1])
         joined[position] = (
             text[: head.end(1)] + separator + tail[:3].translate(_ZEROS) + tail[3:],
@@ -165,6 +170,123 @@ def _reading_order(
     return [pair for row in rows for pair in sorted(row, key=lambda p: p[1][0])]
 
 
+def _check_printed_text(pixels: Any, results: list) -> list:
+    """Check ambiguous quantities and narrow capitals against the same receipt."""
+    cv2 = importlib.import_module("cv2")
+    gray = cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY)
+    output = list(results)
+    samples = []
+    suspects = []
+    for i, (quad, text, score) in enumerate(results):
+        x, y, right, bottom = map(int, _quad_box(quad))
+        if text in ("IX", "Ix", "lX") and any(
+            re.fullmatch(r"@[0-9.,]+", other)
+            and _quad_box(box)[0] > right
+            and abs(_quad_box(box)[1] - y) < (bottom - y) / 2
+            for box, other, _ in results
+        ):
+            output[i] = (quad, "1X", score)
+        if not re.fullmatch("[A-Z ]+", text) or not ("M" in text or "H" in text):
+            continue
+        patch = gray[max(y, 0) : bottom, max(x, 0) : right]
+        if not patch.size or patch.mean() < 128:
+            continue
+        mask = cv2.threshold(patch, 128, 255, cv2.THRESH_BINARY_INV)[1]
+        stats = cv2.connectedComponentsWithStats(mask)[2][1:]
+        boxes = sorted(tuple(b[:4]) for b in stats if b[3] >= patch.shape[0] / 2)
+        indices = [j for j, c in enumerate(text) if c != " "]
+        if len(boxes) != len(indices):
+            continue
+        for j, (u, v, w, h) in zip(indices, boxes):
+            if text[j] == "M" and score >= 0.6:
+                samples.append(patch[v : v + h, u : u + w])
+            if (
+                text[j] == "H"
+                and score < 0.6
+                and h >= 10
+                and w >= 5
+                and mask[
+                    v + int(0.65 * h) : v + int(0.85 * h),
+                    u + w // 2 - 1 : u + w // 2 + 1,
+                ].any()
+            ):
+                suspects.append((i, j, patch, u, v, w, h))
+    for i, j, patch, u, v, w, h in suspects:
+        region = patch[max(0, v - 2) : v + h + 2, max(0, u - 2) : u + w + 2]
+        for sample in samples[:8]:
+            if not 0.8 * w <= sample.shape[1] <= 1.2 * w:
+                continue
+            if abs(sample.shape[0] - h) > h * 0.2:
+                continue
+            template = cv2.resize(sample, (w, h))
+            similarity = cv2.matchTemplate(region, template, cv2.TM_CCOEFF_NORMED)
+            if similarity.max() >= 0.83:
+                quad, text, score = output[i]
+                output[i] = (quad, text[:j] + "M" + text[j + 1 :], score)
+                break
+    return output
+
+
+def _retry_rows(reader: Any, pixels: Any, results: list) -> list:
+    """Retry uncertain item rows and missing prices below a unit price."""
+    cv2 = importlib.import_module("cv2")
+    output = list(results)
+    retries = 0
+    for quad, text, score in results:
+        _, y, right, bottom = _quad_box(quad)
+        height = bottom - y
+        if height <= 0 or not any(c.isalpha() for c in text):
+            continue
+        row = [r for r in results if abs(_quad_box(r[0])[1] - y) < height / 2]
+        weak = score < 0.3 and any(
+            r[2] < 0.3 and _quad_box(r[0])[0] > right for r in row
+        )
+        missing = len(row) == 1 and any(
+            r[1].startswith("@") and 0 < y - _quad_box(r[0])[1] < height * 1.5
+            for r in results
+        )
+        if not (weak or missing):
+            continue
+        top = max(0, int(y - height))
+        strip = pixels[top : int(bottom + height)]
+        gray = cv2.cvtColor(strip, cv2.COLOR_RGB2GRAY)
+        zoom = cv2.resize(gray, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_CUBIC)
+        candidates = reader.readtext(
+            zoom, min_size=6, text_threshold=0.45, low_text=0.25, width_ths=0.25
+        )
+        line = []
+        for box, word, confidence in candidates:
+            mapped = [[x / 1.5, top + t / 1.5] for x, t in box]
+            _, y1, _, y2 = _quad_box(mapped)
+            if abs(y1 + y2 - y - bottom) < height:
+                line.append((mapped, word, confidence))
+        if missing:
+            output.extend(
+                r
+                for r in line
+                if _quad_box(r[0])[0] > right and r[1].isdigit() and r[2] > 0.4
+            )
+        elif (
+            len(row) == 2
+            and any(
+                r[2] > score and r[1][:1].isalpha() and _quad_box(r[0])[0] < right
+                for r in line
+            )
+            and any(
+                re.fullmatch(r"[0-9]+(?:[.,][0-9]+)*", r[1])
+                and r[2] > min(old[2] for old in row)
+                and _quad_box(r[0])[0] > right
+                for r in line
+            )
+        ):
+            output = [r for r in output if all(r is not old for old in row)]
+            output.extend(line)
+        retries += 1
+        if retries >= 4:
+            break
+    return output
+
+
 class OCREngine:
     """Run EasyOCR, PaddleOCR, or Tesseract with optional lazy dependencies."""
 
@@ -189,14 +311,18 @@ class OCREngine:
         """Return recognized words and boxes scaled to the inclusive 0-1000 range."""
         image = load_image(source)
         candidates = (
-            self._BACKENDS if self.requested_backend == "auto" else (self.requested_backend,)
+            self._BACKENDS
+            if self.requested_backend == "auto"
+            else (self.requested_backend,)
         )
         failures: list[str] = []
         for backend in candidates:
             try:
                 pairs = [
                     word
-                    for text, box in _join_split_amounts(self._run_backend(backend, image))
+                    for text, box in _join_split_amounts(
+                        self._run_backend(backend, image)
+                    )
                     for word in _split_segment(text, box)
                 ]
                 pairs = _reading_order(pairs)
@@ -237,7 +363,9 @@ class OCREngine:
             self._instances["easyocr"] = module.Reader([self.language], gpu=False)
         numpy = importlib.import_module("numpy")
         reader = cast(Any, self._instances["easyocr"])
-        results = reader.readtext(numpy.asarray(image))
+        pixels = numpy.asarray(image)
+        initial = _check_printed_text(pixels, reader.readtext(pixels))
+        results = _retry_rows(reader, pixels, initial)
         output = []
         for result in results:
             if len(result) < 2 or not str(result[1]).strip():

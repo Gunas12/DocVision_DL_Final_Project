@@ -90,3 +90,38 @@ def test_rejoined_amount_covers_both_boxes(monkeypatch):
     )
 
     assert boxes == [[493, 675, 669, 745]]
+
+
+def test_quantity_requires_a_unit_price_on_the_same_row():
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    from docvision.ocr.engine import _check_printed_text
+
+    rows = [
+        ([[0, 0], [15, 12]], "IX", 0.7),
+        ([[40, 0], [65, 12]], "@30", 0.9),
+        ([[0, 30], [15, 42]], "IX", 0.8),
+    ]
+    result = _check_printed_text(np.zeros((50, 80, 3), dtype=np.uint8), rows)
+    assert [word for _, word, _ in result] == ["1X", "@30", "IX"]
+
+
+def test_retry_keeps_zero_price_and_ignores_adjacent_line():
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    from docvision.ocr.engine import _retry_rows
+
+    class Reader:
+        def readtext(self, image, **kwargs):
+            return [
+                ([[90, 15], [105, 30]], "0", 0.96),
+                ([[90, 30], [105, 45]], "45", 0.99),
+            ]
+
+    rows = [
+        ([[30, 0], [50, 10]], "@0", 0.98),
+        ([[0, 10], [35, 20]], "Bag", 0.92),
+    ]
+    result = _retry_rows(Reader(), np.zeros((30, 80, 3), dtype=np.uint8), rows)
+    assert [word for _, word, _ in result] == ["@0", "Bag", "0"]
+    assert result[-1][0] == [[60, 10], [70, 20]]
