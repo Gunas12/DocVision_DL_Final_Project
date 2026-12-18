@@ -1,0 +1,393 @@
+{
+  "split": "official CORD validation (100 receipts)",
+  "reference": "full M1 runs in runs/m1_validation.json, same seed",
+  "best_checkpoint_rule": "highest micro entity F1 (val_f1 in metrics.jsonl); earliest on tie",
+  "scoring": "evaluation/metrics.field_scores on the best/ checkpoint; micro F1 equals the logged val_f1",
+  "runs": [
+    {
+      "variant": "no_layout",
+      "description": "boxes set to zero, image kept",
+      "seed": 13,
+      "run_id": "no_layout_seed13",
+      "config": "configs/ablations/no_layout.yaml",
+      "git_commit_at_run_time": [
+        "157fecb"
+      ],
+      "best_step": 1000,
+      "best_epoch": 10,
+      "last_step": 1300,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 931,
+          "correct": 898,
+          "precision": 0.9645542427497314,
+          "recall": 0.962486602357985,
+          "f1": 0.9635193133047211
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 7,
+            "correct": 4,
+            "precision": 0.5714285714285714,
+            "recall": 0.6666666666666666,
+            "f1": 0.6153846153846154
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 216,
+            "correct": 211,
+            "precision": 0.9768518518518519,
+            "recall": 0.9504504504504504,
+            "f1": 0.9634703196347032
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 221,
+            "correct": 213,
+            "precision": 0.9638009049773756,
+            "recall": 0.9681818181818181,
+            "f1": 0.9659863945578231
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 205,
+            "correct": 205,
+            "precision": 1.0,
+            "recall": 0.9761904761904762,
+            "f1": 0.9879518072289156
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 14,
+            "correct": 11,
+            "precision": 0.7857142857142857,
+            "recall": 0.8461538461538461,
+            "f1": 0.8148148148148148
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 67,
+            "correct": 65,
+            "precision": 0.9701492537313433,
+            "recall": 0.9701492537313433,
+            "f1": 0.9701492537313433
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 52,
+            "correct": 46,
+            "precision": 0.8846153846153846,
+            "recall": 0.9787234042553191,
+            "f1": 0.9292929292929293
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 97,
+            "correct": 97,
+            "precision": 1.0,
+            "recall": 0.9897959183673469,
+            "f1": 0.9948717948717949
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 52,
+            "correct": 46,
+            "precision": 0.8846153846153846,
+            "recall": 0.92,
+            "f1": 0.9019607843137255
+          }
+        },
+        "document_tag_exact_match": 0.79
+      },
+      "full_m1_same_seed": {
+        "f1": 0.9706979222163026,
+        "document_tag_exact_match": 0.82
+      },
+      "delta_f1_points": -0.7178608911581508,
+      "delta_exact_match_points": -2.9999999999999916,
+      "profile": {
+        "parameter_count": 125932179,
+        "peak_gpu_memory_gib": 2.368966579437256,
+        "mean_seconds_per_optimizer_step": 0.6600749845384424,
+        "profile_start_step": 0,
+        "profile_end_step": 1300,
+        "elapsed_seconds_this_fit": 1039.1084904999998
+      },
+      "best_checkpoint": "checkpoints/ablations/no_layout_seed13/best (user#2 training PC, not in git)",
+      "best_checkpoint_sha256": "0e46449e6e8149b6fd0dbb6172a3bf41d8d591684d247757edc58ad8418e85f8",
+      "logs": "u2/ablations/no_layout_seed13/"
+    },
+    {
+      "variant": "no_image",
+      "description": "image branch removed, boxes kept",
+      "seed": 13,
+      "run_id": "no_image_seed13",
+      "config": "configs/ablations/no_image.yaml",
+      "git_commit_at_run_time": [
+        "157fecb"
+      ],
+      "best_step": 1500,
+      "best_epoch": 15,
+      "last_step": 1800,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 939,
+          "correct": 916,
+          "precision": 0.9755058572949947,
+          "recall": 0.9817792068595927,
+          "f1": 0.9786324786324786
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 7,
+            "correct": 6,
+            "precision": 0.8571428571428571,
+            "recall": 1.0,
+            "f1": 0.9230769230769231
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 221,
+            "correct": 216,
+            "precision": 0.9773755656108597,
+            "recall": 0.972972972972973,
+            "f1": 0.9751693002257337
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 224,
+            "correct": 218,
+            "precision": 0.9732142857142857,
+            "recall": 0.990909090909091,
+            "f1": 0.9819819819819819
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 209,
+            "correct": 208,
+            "precision": 0.9952153110047847,
+            "recall": 0.9904761904761905,
+            "f1": 0.9928400954653938
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 14,
+            "correct": 12,
+            "precision": 0.8571428571428571,
+            "recall": 0.9230769230769231,
+            "f1": 0.8888888888888888
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 66,
+            "correct": 64,
+            "precision": 0.9696969696969697,
+            "recall": 0.9552238805970149,
+            "f1": 0.9624060150375939
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 47,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 99,
+            "correct": 98,
+            "precision": 0.98989898989899,
+            "recall": 1.0,
+            "f1": 0.9949238578680203
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 52,
+            "correct": 47,
+            "precision": 0.9038461538461539,
+            "recall": 0.94,
+            "f1": 0.9215686274509803
+          }
+        },
+        "document_tag_exact_match": 0.86
+      },
+      "full_m1_same_seed": {
+        "f1": 0.9706979222163026,
+        "document_tag_exact_match": 0.82
+      },
+      "delta_f1_points": 0.793455641617602,
+      "delta_exact_match_points": 4.0000000000000036,
+      "profile": {
+        "parameter_count": 125186451,
+        "peak_gpu_memory_gib": 2.3454294204711914,
+        "mean_seconds_per_optimizer_step": 0.25718293855555857,
+        "profile_start_step": 0,
+        "profile_end_step": 1800,
+        "elapsed_seconds_this_fit": 665.3956195999999
+      },
+      "best_checkpoint": "checkpoints/ablations/no_image_seed13/best (user#2 training PC, not in git)",
+      "best_checkpoint_sha256": "29d4907e02cf4ef6b94eeb57f2e426a953efb221df8ddc843ca80fbd0686a095",
+      "logs": "u2/ablations/no_image_seed13/"
+    },
+    {
+      "variant": "frozen_lower",
+      "description": "embeddings and lower 6 of 12 encoder layers frozen",
+      "seed": 13,
+      "run_id": "frozen_lower_seed13",
+      "config": "configs/ablations/frozen_lower.yaml",
+      "git_commit_at_run_time": [
+        "157fecb"
+      ],
+      "best_step": 1100,
+      "best_epoch": 11,
+      "last_step": 1400,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 941,
+          "correct": 905,
+          "precision": 0.9617428267800212,
+          "recall": 0.969989281886388,
+          "f1": 0.9658484525080042
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 5,
+            "correct": 4,
+            "precision": 0.8,
+            "recall": 0.6666666666666666,
+            "f1": 0.7272727272727273
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 223,
+            "correct": 214,
+            "precision": 0.9596412556053812,
+            "recall": 0.963963963963964,
+            "f1": 0.9617977528089887
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 223,
+            "correct": 213,
+            "precision": 0.9551569506726457,
+            "recall": 0.9681818181818181,
+            "f1": 0.9616252821670429
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 209,
+            "correct": 208,
+            "precision": 0.9952153110047847,
+            "recall": 0.9904761904761905,
+            "f1": 0.9928400954653938
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 15,
+            "correct": 12,
+            "precision": 0.8,
+            "recall": 0.9230769230769231,
+            "f1": 0.8571428571428571
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 69,
+            "correct": 64,
+            "precision": 0.927536231884058,
+            "recall": 0.9552238805970149,
+            "f1": 0.9411764705882353
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 45,
+            "precision": 0.9574468085106383,
+            "recall": 0.9574468085106383,
+            "f1": 0.9574468085106383
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 98,
+            "correct": 98,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 52,
+            "correct": 47,
+            "precision": 0.9038461538461539,
+            "recall": 0.94,
+            "f1": 0.9215686274509803
+          }
+        },
+        "document_tag_exact_match": 0.79
+      },
+      "full_m1_same_seed": {
+        "f1": 0.9706979222163026,
+        "document_tag_exact_match": 0.82
+      },
+      "delta_f1_points": -0.48494697082983595,
+      "delta_exact_match_points": -2.9999999999999916,
+      "profile": {
+        "parameter_count": 125932179,
+        "peak_gpu_memory_gib": 1.1679754257202148,
+        "mean_seconds_per_optimizer_step": 0.5604382167999965,
+        "profile_start_step": 1025,
+        "profile_end_step": 1400,
+        "elapsed_seconds_this_fit": 241.30869129999996
+      },
+      "best_checkpoint": "checkpoints/ablations/frozen_lower_seed13/best (user#2 training PC, not in git)",
+      "best_checkpoint_sha256": "e6c3a6e168d5cb95797a3becd0147a8019c81c1edcb4ae560af49379b58cdbe2",
+      "logs": "u2/ablations/frozen_lower_seed13/"
+    }
+  ],
+  "summary": {
+    "no_layout": {
+      "seeds": [
+        13
+      ],
+      "field_f1_mean": 0.9635193133047211,
+      "field_f1_sample_std": null,
+      "exact_match_mean": 0.79,
+      "exact_match_sample_std": null,
+      "delta_f1_points_mean": -0.7178608911581508
+    },
+    "no_image": {
+      "seeds": [
+        13
+      ],
+      "field_f1_mean": 0.9786324786324786,
+      "field_f1_sample_std": null,
+      "exact_match_mean": 0.86,
+      "exact_match_sample_std": null,
+      "delta_f1_points_mean": 0.793455641617602
+    },
+    "frozen_lower": {
+      "seeds": [
+        13
+      ],
+      "field_f1_mean": 0.9658484525080042,
+      "field_f1_sample_std": null,
+      "exact_match_mean": 0.79,
+      "exact_match_sample_std": null,
+      "delta_f1_points_mean": -0.48494697082983595
+    }
+  },
+  "not_included": [
+    "no_layout_seed42: still training (0 evaluations)",
+    "no_image_seed42: not started",
+    "frozen_lower_seed42: not started",
+    "no_layout_seed2024: not started",
+    "no_image_seed2024: not started",
+    "frozen_lower_seed2024: not started"
+  ]
+}
