@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import re
 from io import BytesIO
 from pathlib import Path
 from typing import Any, TypeAlias, cast
@@ -67,6 +68,47 @@ def _quad_box(quad: object) -> tuple[float, float, float, float]:
     )
 
 
+# A word, or an amount whose separator OCR surrounded with spaces ("52 . 000").
+_WORD = re.compile(r"\S*\d(?:\s?[.,]\s?\d{3})+(?!\d)|\S+")
+
+
+def _split_segment(
+    text: str, box: tuple[float, float, float, float]
+) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Split a multi-word segment; each word gets a width share by character position."""
+    x1, y1, x2, y2 = box
+    text = text.strip()
+    scale = (x2 - x1) / max(1, len(text))
+    return [
+        (
+            re.sub(r"\s", "", match.group()),
+            (x1 + match.start() * scale, y1, x1 + match.end() * scale, y2),
+        )
+        for match in _WORD.finditer(text)
+    ]
+
+
+def _reading_order(
+    pairs: list[tuple[str, tuple[float, float, float, float]]],
+) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Sort words as the CORD loader does: rows top to bottom, then left to right."""
+
+    def center(pair):
+        return (pair[1][1] + pair[1][3]) / 2
+
+    rows: list[list[tuple[str, tuple[float, float, float, float]]]] = []
+    for pair in sorted(pairs, key=center):
+        height = pair[1][3] - pair[1][1]
+        if rows:
+            row_center = sum(map(center, rows[-1])) / len(rows[-1])
+            row_height = min(box[3] - box[1] for _, box in rows[-1])
+            if center(pair) - row_center <= 0.5 * min(height, row_height):
+                rows[-1].append(pair)
+                continue
+        rows.append([pair])
+    return [pair for row in rows for pair in sorted(row, key=lambda p: p[1][0])]
+
+
 class OCREngine:
     """Run EasyOCR, PaddleOCR, or Tesseract with optional lazy dependencies."""
 
@@ -96,7 +138,12 @@ class OCREngine:
         failures: list[str] = []
         for backend in candidates:
             try:
-                pairs = self._run_backend(backend, image)
+                pairs = [
+                    word
+                    for text, box in self._run_backend(backend, image)
+                    for word in _split_segment(text, box)
+                ]
+                pairs = _reading_order(pairs)
                 self.active_backend = backend
                 words = [text for text, _ in pairs]
                 boxes = [

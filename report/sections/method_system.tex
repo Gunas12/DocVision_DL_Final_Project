@@ -3,7 +3,9 @@
 \label{sec:system}
 
 \subsection{From page image to fields}
-The OCR engine returns recognized text and one box per OCR token. It scales
+The OCR engine returns one box per word. Segments that hold several words are
+split, with the width shared by character position, and words are sorted by row
+and then from left to right, as in the training data. The engine scales
 horizontal coordinates by page width and vertical coordinates by page height,
 rounding and clipping each coordinate to $[0,1000]$. This preserves relative
 positions across scan resolutions. A configured tagger predicts a BIO label and
