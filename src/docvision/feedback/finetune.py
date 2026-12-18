@@ -22,6 +22,7 @@ _FIELD_NAMES = {
     "discount": "DISCOUNT",
     "total": "TOTAL",
 }
+_ITEM_KEYS = ("name", "qty", "unit_price", "price")
 
 
 def _read_corrections(path: Path) -> list[dict[str, Any]]:
@@ -48,27 +49,25 @@ def _normalize_text(value: str) -> str:
     return re.sub(r"[^\w]", "", value.casefold())
 
 
-def _document_values(document: dict[str, Any]) -> list[tuple[str, str]]:
-    values: list[tuple[str, str]] = []
+def _document_values(document: dict[str, Any]) -> list[tuple[str, str, list[int]]]:
+    """List (field name, text, token indices) for every non-empty corrected field."""
+    values: list[tuple[str, str, list[int]]] = []
+
+    def add(key: str, value: Any) -> None:
+        indices = value.get("token_indices") or [] if isinstance(value, dict) else []
+        text = value.get("text", "") if isinstance(value, dict) else value
+        if isinstance(text, (str, int, float)) and str(text).strip():
+            values.append((_FIELD_NAMES[key], str(text).strip(), list(indices)))
+
     menu = document.get("menu", [])
-    if isinstance(menu, list):
-        for item in menu:
-            if not isinstance(item, dict):
-                continue
-            for key, field_name in _FIELD_NAMES.items():
+    for item in menu if isinstance(menu, list) else []:
+        if isinstance(item, dict):
+            for key in _ITEM_KEYS:
                 if key in item:
-                    value = item[key]
-                    text = value.get("text", "") if isinstance(value, dict) else value
-                    if isinstance(text, (str, int, float)) and str(text).strip():
-                        values.append((field_name, str(text).strip()))
-    for key, field_name in _FIELD_NAMES.items():
-        if key in ("name", "qty", "unit_price", "price"):
-            continue
-        if key in document:
-            value = document[key]
-            text = value.get("text", "") if isinstance(value, dict) else value
-            if isinstance(text, (str, int, float)) and str(text).strip():
-                values.append((field_name, str(text).strip()))
+                    add(key, item[key])
+    for key in _FIELD_NAMES:
+        if key not in _ITEM_KEYS and key in document:
+            add(key, document[key])
     return values
 
 
@@ -95,7 +94,7 @@ def _align_feedback(record: dict[str, Any]) -> dict[str, Any] | None:
     correction_document = correction.get("document", correction)
     if not isinstance(correction_document, dict):
         return None
-    for field_name, text in _document_values(correction_document):
+    for field_name, text, _ in _document_values(correction_document):
         if field_name not in FIELDS:
             continue
         target = _normalize_text(text)
