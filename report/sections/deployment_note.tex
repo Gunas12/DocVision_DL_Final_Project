@@ -6,11 +6,10 @@ The Docker Compose configuration defines two services from one Python~3.11
 image with CPU PyTorch. FastAPI serves extraction and correction requests on
 port~8000, and Streamlit serves the review interface on port~8501. The API
 mounts the trained checkpoint read-only and writes corrections to a host
-directory. Because Streamlit runs inference in its own process, a two-service
-deployment needs the checkpoint and a shared feedback directory mounted in
-the UI container as well. The current Compose file supplies both mounts to
-the API only. Checkpoint inference also requires the Transformers package,
-which the demo requirements do not declare.
+directory. Streamlit runs inference in its own process, so the UI container
+mounts the same checkpoint, relation head and feedback directory. The demo
+model is LiLT. If the trained files are missing, the service logs a warning and
+falls back to the B0 rules and row grouping.
 
 % Source: docs/compute_plan.md, M1 LayoutLMv3-base on CORD.
 The M1 LayoutLMv3 tagger has 125.9 million parameters. Its model-only
