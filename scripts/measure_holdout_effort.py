@@ -58,7 +58,7 @@ def main():
         default=Path("data/processed/noisy_eval/validation_medium.jsonl"),
     )
     parser.add_argument(
-        "--output", type=Path, default=Path("runs/review_effort_holdout.json")
+        "--output", type=Path, default=Path("runs/review_effort.json")
     )
     args = parser.parse_args()
     split = json.loads(Path("runs/u5-retrain/split.json").read_text())
@@ -139,7 +139,7 @@ def main():
         "simulated": True,
         "source": split["source"],
         "holdout_ids": ids,
-        "reference": "Clean CORD gt_parse, projected to editable cells in annotated menu order; exact text",
+        "reference": "Clean CORD gt_parse, projected to editable cells in annotated menu order; UI text comparison with leading/trailing whitespace stripped",
         "grouping": {
             "base_rows": "default row grouping",
             "base_head_rules": "paired seed-13 head",

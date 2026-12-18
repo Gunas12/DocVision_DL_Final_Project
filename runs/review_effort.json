@@ -53,7 +53,7 @@
     "cord-validation-0098-noisy-medium",
     "cord-validation-0099-noisy-medium"
   ],
-  "reference": "Clean CORD gt_parse, projected to editable cells in annotated menu order; exact text",
+  "reference": "Clean CORD gt_parse, projected to editable cells in annotated menu order; UI text comparison with leading/trailing whitespace stripped",
   "grouping": {
     "base_rows": "default row grouping",
     "base_head_rules": "paired seed-13 head",
