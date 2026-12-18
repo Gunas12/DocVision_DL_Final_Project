@@ -22,3 +22,17 @@ def test_single_words_keep_their_box(monkeypatch):
     words, boxes = _extract(monkeypatch, [("15.000", (800, 10, 900, 30))])
 
     assert (words, boxes) == (["15.000"], [[800, 10, 900, 30]])
+
+
+def test_words_follow_rows_even_when_boxes_are_slightly_tilted(monkeypatch):
+    words, _ = _extract(
+        monkeypatch,
+        [
+            ("6.000", (800, 8, 900, 28)),
+            ("Cake", (100, 52, 180, 72)),
+            ("Tea", (100, 12, 160, 32)),
+            ("4.000", (800, 49, 900, 69)),
+        ],
+    )
+
+    assert words == ["Tea", "6.000", "Cake", "4.000"]

@@ -84,6 +84,27 @@ def _split_segment(
     ]
 
 
+def _reading_order(
+    pairs: list[tuple[str, tuple[float, float, float, float]]],
+) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Sort words as the CORD loader does: rows top to bottom, then left to right."""
+
+    def center(pair):
+        return (pair[1][1] + pair[1][3]) / 2
+
+    rows: list[list[tuple[str, tuple[float, float, float, float]]]] = []
+    for pair in sorted(pairs, key=center):
+        height = pair[1][3] - pair[1][1]
+        if rows:
+            row_center = sum(map(center, rows[-1])) / len(rows[-1])
+            row_height = min(box[3] - box[1] for _, box in rows[-1])
+            if center(pair) - row_center <= 0.5 * min(height, row_height):
+                rows[-1].append(pair)
+                continue
+        rows.append([pair])
+    return [pair for row in rows for pair in sorted(row, key=lambda p: p[1][0])]
+
+
 class OCREngine:
     """Run EasyOCR, PaddleOCR, or Tesseract with optional lazy dependencies."""
 
@@ -118,6 +139,7 @@ class OCREngine:
                     for text, box in self._run_backend(backend, image)
                     for word in _split_segment(text, box)
                 ]
+                pairs = _reading_order(pairs)
                 self.active_backend = backend
                 words = [text for text, _ in pairs]
                 boxes = [
