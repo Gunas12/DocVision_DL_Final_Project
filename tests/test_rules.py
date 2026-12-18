@@ -38,6 +38,16 @@ class ReviewTests(unittest.TestCase):
             [(f["kind"], f["field"]) for f in flags], [("arithmetic", "TOTAL")]
         )
 
+    def test_total_is_checked_against_items_without_subtotal(self):
+        doc = receipt()
+        del doc["subtotal"]
+        self.assertFalse(validate(doc)["needs_review"])
+        doc["total"] = field(99)
+        self.assertEqual(
+            [(f["kind"], f["field"]) for f in validate(doc)["review_flags"]],
+            [("arithmetic", "TOTAL")],
+        )
+
     def test_bad_operand_and_missing(self):
         doc = receipt()
         doc["tax"] = field(None)
