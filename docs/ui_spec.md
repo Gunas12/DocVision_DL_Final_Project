@@ -54,6 +54,17 @@ Validation flags remain visible as text as well as color, so the screen does not
 | Review-effort metrics | `evaluation/review_effort.py` when available |
 | Preview, fine-tune, and export | `feedback/finetune.py`, JSONL feedback store |
 
+## Simulated corrections for the review-effort experiment
+
+```bash
+python scripts/make_noisy_eval.py
+python -m docvision.feedback.simulate --tagger <LiLT checkpoint> --samples data/processed/noisy_eval/validation_medium.jsonl
+python -m docvision.feedback.finetune --train --feedback data/feedback/simulated.jsonl --checkpoint <LiLT checkpoint> --output checkpoints/lilt_feedback --max-steps 100
+```
+
+`runs/u5-retrain/split.json` lists the holdout documents. All review-effort stages are scored on
+these documents only. The report must call the corrections simulated.
+
 ## Live demo scenario
 
 1. Start the API if desired and launch the Streamlit app. Select the model and OCR backend available on the demo machine.
