@@ -8,7 +8,7 @@ The interface uses Streamlit's wide layout with a 1366 px maximum content width 
 - Upload multiple JPG, PNG, or PDF files. Each PDF page becomes its own queue entry.
 - `Process uploads` runs `pipeline/infer.py` with the selected model, OCR backend, confidence threshold, and validation rules.
 - The queue reports document status (`Needs review`, `Auto-approved`, `Approved`, `Corrected`, or `Skipped`), flag count, minimum field confidence, and inference latency.
-- Sidebar controls select LayoutLMv3-base, LiLT, or XLM-R; EasyOCR, PaddleOCR, Tesseract, or automatic OCR fallback; a review threshold (tau) defaulting to 0.80; and arithmetic, format, required-field, and confidence checks.
+- Sidebar controls select LayoutLMv3-base, LiLT, or XLM-R; EasyOCR, PaddleOCR, Tesseract, or automatic OCR fallback; a review threshold (tau) defaulting to `DOCVISION_REVIEW_TAU` or 0.80; and arithmetic, format, required-field, and confidence checks.
 - PDF support uses `pdf2image` and requires Poppler to be installed on the host. A missing converter is reported in the upload screen.
 - The sidebar reports the active model configuration, selected OCR backend, and observed p50 latency.
 
@@ -22,9 +22,9 @@ The interface uses Streamlit's wide layout with a 1366 px maximum content width 
 
 ## 3. Dashboard
 
-- KPI cards show documents processed, average correction records per processed document, auto-approved percentage, and observed latency p50/p95.
+- KPI cards show documents processed, corrected fields per reviewed document in this session, auto-approved percentage, and observed latency p50/p95.
 - A bar chart counts corrected fields from stored prediction/correction pairs.
-- The review-effort comparison area is reserved for the `evaluation/review_effort.py` metrics. That module is not present in the current checkout, so the UI explicitly reports that measured Tagger-only, relation-plus-rules, and retraining comparisons are unavailable rather than presenting invented values.
+- The review-effort panel reads `runs/review_effort.json`, written by `evaluation/review_effort.py`: `{"stages": [{"name": "Tagger only", "corrections_per_document": 0.0}, ...]}`. Without the file the panel says that nothing has been measured. Count corrections with `docvision.feedback.changes.changed_fields` so that the dashboard and the report share one definition.
 - Active-learning progress shows stored corrections toward 50. `Retrain model` runs a dry-run preview unless the short fine-tuning option is enabled. `Export corrections` downloads JSONL feedback.
 
 ## Color legend
@@ -51,7 +51,7 @@ Validation flags remain visible as text as well as color, so the screen does not
 | Upload and queue documents | `pipeline/infer.py`, `POST /extract` |
 | Show extracted fields and validation | `postprocess/` and `validation/` when implemented; schema-compatible fallbacks otherwise |
 | Save reviewer corrections | `feedback/store.py`, `POST /correct` |
-| Review-effort metrics | `evaluation/review_effort.py` when available |
+| Review-effort metrics | `runs/review_effort.json`, `feedback/changes.py` |
 | Preview, fine-tune, and export | `feedback/finetune.py`, JSONL feedback store |
 
 ## Simulated corrections for the review-effort experiment
