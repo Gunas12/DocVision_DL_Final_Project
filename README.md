@@ -40,15 +40,17 @@ flowchart LR
 
 ## Demo screenshots
 
-The Streamlit review UI (`streamlit run src/docvision/serve/ui.py`, or `docker compose up`) has four screens.
+The Streamlit review UI (`streamlit run src/docvision/serve/ui.py`, or `docker compose up`) has three screens. It is
+built for receipts: PDF files are accepted only as a container, and each PDF page is rendered to an image and read as a
+receipt. DocBank is a second dataset used for experiments only and has no screen in the UI.
 
-| Upload and queue                                             | Review                                                                         |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| ![Upload and queue](docs/ui_screenshots/01_upload_queue.png) | ![Review screen with field boxes and flags](docs/ui_screenshots/02_review.png) |
+| Upload and queue                                         | Review                                                                     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| ![Upload and queue](docs/ui_mockups/01_upload_queue.png) | ![Review screen with field boxes and flags](docs/ui_mockups/02_review.png) |
 
-| DocBank pages                                              | Dashboard                                                             |
-| ---------------------------------------------------------- | --------------------------------------------------------------------- |
-| ![DocBank page layout](docs/ui_screenshots/03_docbank.png) | ![Dashboard with review effort](docs/ui_screenshots/04_dashboard.png) |
+| Dashboard                                                         |
+| ----------------------------------------------------------------- |
+| ![Dashboard with review effort](docs/ui_mockups/03_dashboard.png) |
 
 ## Models compared
 
@@ -120,7 +122,7 @@ pip install -r requirements.txt
 streamlit run src/docvision/serve/ui.py
 ```
 
-PDF upload needs no extra program (PyMuPDF is installed by pip). The UI finds trained weights by itself: copy the
+Upload receipts only (JPG, PNG or PDF); the model was not trained on other document types. PDF upload needs no extra program (PyMuPDF is installed by pip). The UI finds trained weights by itself: copy the
 folders written by `train_tagger.py` anywhere below `checkpoints/` (for example `checkpoints/lilt/` for the receipt
 model and `checkpoints/docbank/` for the DocBank model) and put `relation_head_lilt.npz` next to them. The sidebar shows
 which checkpoint and which line-item method are in use; without a checkpoint the demo falls back to the rule
@@ -173,10 +175,10 @@ docs/            compute plan, UI specification and mockups, contribution notes
 
 ## Data and licences
 
-| Dataset | Used for                                                     | Size                                                                   | Licence    | Links                                                                                                                     |
-| ------- | ------------------------------------------------------------ | ---------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| CORD v2 | main dataset: fields, line items, review UI                  | 1,000 receipts (official split 800 / 100 / 100)                        | CC BY 4.0  | [GitHub](https://github.com/clovaai/cord) · [Hugging Face](https://huggingface.co/datasets/naver-clova-ix/cord-v2)        |
-| DocBank | second dataset: page layout tagger, DocBank screen of the UI | own 12,000-page subset (10,000 / 1,000 / 1,000) of 500,000 arXiv pages | Apache-2.0 | [GitHub](https://github.com/doc-analysis/DocBank) · [Hugging Face](https://huggingface.co/datasets/liminghao1630/DocBank) |
+| Dataset | Used for                                                             | Size                                                                   | Licence    | Links                                                                                                                     |
+| ------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| CORD v2 | main dataset: fields, line items, review UI                          | 1,000 receipts (official split 800 / 100 / 100)                        | CC BY 4.0  | [GitHub](https://github.com/clovaai/cord) · [Hugging Face](https://huggingface.co/datasets/naver-clova-ix/cord-v2)        |
+| DocBank | second dataset: page layout tagger (experiments only, not in the UI) | own 12,000-page subset (10,000 / 1,000 / 1,000) of 500,000 arXiv pages | Apache-2.0 | [GitHub](https://github.com/doc-analysis/DocBank) · [Hugging Face](https://huggingface.co/datasets/liminghao1630/DocBank) |
 
 | Pretrained model   | Licence                                                                                        |
 | ------------------ | ---------------------------------------------------------------------------------------------- |
@@ -184,7 +186,7 @@ docs/            compute plan, UI specification and mockups, contribution notes
 | XLM-R weights      | MIT                                                                                            |
 | LayoutLMv3 weights | CC BY-NC-SA 4.0 (non-commercial): fine for this academic project, not for a commercial product |
 
-This repository is a course project and carries no open-source licence for its own code. The datasets and model
+The code of this repository is released under the MIT licence (see [LICENSE](LICENSE)). The datasets and model
 weights above keep their own licences. Check the dataset and model cards again before any use outside this course.
 
 ## Limitations
