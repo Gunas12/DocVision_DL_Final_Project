@@ -6,10 +6,9 @@ import argparse
 import json
 import os
 import re
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
-
-from docvision.data.schema import FIELDS
 
 _FIELD_NAMES = {
     "name": "ITEM_NAME",
@@ -23,6 +22,8 @@ _FIELD_NAMES = {
     "total": "TOTAL",
 }
 _ITEM_KEYS = ("name", "qty", "unit_price", "price")
+_MAX_SPAN = 12  # longest corrected value, in OCR words
+_MISREAD_SIMILARITY = 0.5  # share of matching characters that still counts as a misreading
 
 
 def _read_corrections(path: Path) -> list[dict[str, Any]]:
@@ -71,6 +72,53 @@ def _document_values(document: dict[str, Any]) -> list[tuple[str, str, list[int]
     return values
 
 
+def _joined(words: list[str], indices: list[int]) -> str:
+    return " ".join(words[index] for index in indices)
+
+
+def _same_text(left: str, right: str) -> bool:
+    if left == right:
+        return True
+    normalized = _normalize_text(left)
+    return bool(normalized) and normalized == _normalize_text(right)
+
+
+def _free(indices: list[int], labels: list[str]) -> bool:
+    return bool(indices) and all(
+        0 <= index < len(labels) and labels[index] == "O" for index in indices
+    )
+
+
+def _assign(labels: list[str], indices: list[int], field_name: str) -> None:
+    for position, index in enumerate(indices):
+        labels[index] = f"{'I' if position else 'B'}-{field_name}"
+
+
+def _find_words(
+    text: str, words: list[str], labels: list[str], near: list[int]
+) -> list[int] | None:
+    """Find unclaimed neighbouring words that spell the text, nearest to the old span."""
+    matches = [
+        list(range(start, end))
+        for start in range(len(words))
+        for end in range(start + 1, min(len(words), start + _MAX_SPAN) + 1)
+        if _free(list(range(start, end)), labels)
+        and _same_text(text, " ".join(words[start:end]))
+    ]
+    origin = near[0] if near else 0
+    return min(matches, key=lambda span: abs(span[0] - origin), default=None)
+
+
+def _is_misread(
+    text: str, words: list[str], labels: list[str], indices: list[int]
+) -> bool:
+    """True if the predicted words look like an OCR misreading of the corrected text."""
+    if not _free(indices, labels):
+        return False
+    old, new = _normalize_text(_joined(words, indices)), _normalize_text(text)
+    return SequenceMatcher(None, old, new).ratio() >= _MISREAD_SIMILARITY
+
+
 def _align_feedback(record: dict[str, Any]) -> dict[str, Any] | None:
     prediction = record.get("prediction")
     correction = record.get("correction")
@@ -90,34 +138,23 @@ def _align_feedback(record: dict[str, Any]) -> dict[str, Any] | None:
         return None
 
     labels = ["O"] * len(words)
-    normalized_words = [_normalize_text(word) for word in words]
     correction_document = correction.get("document", correction)
     if not isinstance(correction_document, dict):
         return None
-    for field_name, text, _ in _document_values(correction_document):
-        if field_name not in FIELDS:
-            continue
-        target = _normalize_text(text)
-        if not target:
-            continue
-        matched: list[int] | None = None
-        for start in range(len(words)):
-            combined = ""
-            for end in range(start, min(len(words), start + 12)):
-                combined += normalized_words[end]
-                if combined == target:
-                    candidate = list(range(start, end + 1))
-                    if all(labels[index] == "O" for index in candidate):
-                        matched = candidate
-                    break
-                if len(combined) >= len(target):
-                    break
-            if matched is not None:
-                break
-        if matched:
-            labels[matched[0]] = f"B-{field_name}"
-            for index in matched[1:]:
-                labels[index] = f"I-{field_name}"
+    # Unchanged fields claim their words first, so that a corrected value is never
+    # matched to an equal amount that belongs to another field.
+    changed = []
+    for field_name, text, indices in _document_values(correction_document):
+        if _free(indices, labels) and _same_text(text, _joined(words, indices)):
+            _assign(labels, indices, field_name)
+        else:
+            changed.append((field_name, text, indices))
+    for field_name, text, indices in changed:
+        match = _find_words(text, words, labels, indices)
+        if match is None and _is_misread(text, words, labels, indices):
+            match = indices
+        if match is not None:
+            _assign(labels, match, field_name)
 
     if not any(label != "O" for label in labels):
         return None

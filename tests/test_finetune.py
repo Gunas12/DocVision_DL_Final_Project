@@ -49,3 +49,49 @@ def test_finetune_previews_when_no_checkpoint_is_configured(tmp_path):
     assert result["corrections"] == 1
     assert result["trainable_examples"] == 1
     assert "checkpoint" in result["reason"].casefold()
+
+
+def _record(words, menu, **totals):
+    """A correction as the review screen saves it: edited text, predicted indices."""
+    fields = {
+        key: {"text": text, "token_indices": indices}
+        for key, (text, indices) in totals.items()
+    }
+    items = [
+        {
+            key: {"text": text, "token_indices": indices}
+            for key, (text, indices) in item.items()
+        }
+        for item in menu
+    ]
+    boxes = [[0, 20 * i, 10, 20 * i + 10] for i in range(len(words))]
+    return {
+        "prediction": {"ocr": {"words": words, "boxes": boxes}},
+        "correction": {"menu": items, **fields},
+    }
+
+
+def test_misread_amount_keeps_its_field_label():
+    record = _record(
+        ["Tea", "4.00", "Cake", "4.O0", "Total", "8.00"],
+        [
+            {"name": ("Tea", [0]), "price": ("4.00", [1])},
+            {"name": ("Cake", [2]), "price": ("4.00", [3])},
+        ],
+        total=("8.00", [5]),
+    )
+
+    assert _align_feedback(record)["labels"] == [
+        "B-ITEM_NAME",
+        "B-PRICE",
+        "B-ITEM_NAME",
+        "B-PRICE",
+        "O",
+        "B-TOTAL",
+    ]
+
+
+def test_wrong_word_is_replaced_by_the_word_that_matches_the_correction():
+    record = _record(["Cash", "10.00", "Total", "8.00"], [], total=("8.00", [1]))
+
+    assert _align_feedback(record)["labels"] == ["O", "O", "O", "B-TOTAL"]
