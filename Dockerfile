@@ -1,5 +1,4 @@
 # DocVision CPU image: FastAPI backend and Streamlit review UI (same image, two commands).
-# DRAFT by user#1. Lines marked ASSUMPTION depend on user#5 (requirements-demo.txt, entry points).
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -8,9 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/src \
     HF_HOME=/home/app/.cache/huggingface
 
-# System packages for EasyOCR / OpenCV (headless).
+# System packages: libglib2.0-0 for EasyOCR / OpenCV (headless), poppler-utils so that pdf2image can read PDF uploads.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libglib2.0-0 \
+    && apt-get install -y --no-install-recommends libglib2.0-0 poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home --uid 1000 app
@@ -20,10 +19,11 @@ WORKDIR /app
 # index so that EasyOCR does not pull a CUDA build of torch from PyPI.
 RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 
-# requirements-demo.txt is owned by user#5 (still unpinned). It must also list transformers and pyyaml,
-# which docvision.models.layoutlmv3_tagger needs to load a checkpoint, and must not list torch.
+# requirements-demo.txt is owned by user#5. It does not list transformers and pyyaml, which
+# docvision.models.*_tagger need to load a checkpoint, so they are installed here (versions as in
+# docs/compute_plan.md). Remove this line once user#5 adds them to requirements-demo.txt.
 COPY requirements-demo.txt .
-RUN pip install -r requirements-demo.txt
+RUN pip install -r requirements-demo.txt transformers==5.24.1 pyyaml
 
 COPY src ./src
 COPY configs ./configs

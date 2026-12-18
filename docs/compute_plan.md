@@ -1,8 +1,8 @@
 # Compute plan
 
 Measured memory and time budget for the token taggers (owner: user#2).
-All numbers below come from `profile.json` and `metrics.jsonl` of real runs;
-rows marked *estimate* are projections, not measurements.
+All numbers below come from `profile.json` and `metrics.jsonl` of real runs.
+The only projection is the ablation time in the final section.
 
 ## Hardware and software
 
@@ -245,16 +245,41 @@ Longer run (4 Dec 2026, code `b83ad49`): the same command with
 - Reloading its `best/` reproduces macro F1 0.8174 exactly; 111 windows/s at
   batch 8, no window is truncated.
 
-## Budget for the remaining experiments (*estimate*)
+## Final status (17 Dec 2026)
 
-Based on 14-20 min per M1 run on this GPU:
+Every user#2 run is finished; no GPU work is left on this side. Fit wall times
+are measured (`profile.json`) and exclude data loading:
 
-| Experiment | Runs | Estimated GPU time |
-| --- | --- | --- |
-| M1 ablations: no layout, no image, frozen lower layers (3 seeds each) | 9 | 2-3 h |
-| B2 XLM-R text-only baseline (3 seeds) | 3 | done: 29.7 min measured |
-| M2 LiLT (3 seeds) | 3 | done: 30.5 min measured |
-| DocBank (max_steps budget) | 2 | done: 17.2 min (3000 steps) + 36.6 min (early stop at 6000) measured |
+| Experiment | Runs | Status | Fit wall time |
+| --- | --- | --- | --- |
+| M1 LayoutLMv3 on CORD (3 seeds) | 3 | done | 51.9 min (seed 2024: resumed segment only) |
+| B2 XLM-R text-only on CORD (3 seeds) | 3 | done | 29.7 min |
+| M2 LiLT on CORD (3 seeds) | 3 | done | 30.5 min |
+| M1 on DocBank (3000-step budget, then two-epoch budget with early stopping) | 2 | done | 53.8 min |
+| Overfit sanity checks and DocBank smoke run | 5 | done | 17.0 min |
+| **Total** | **16** | | **183 min (about 3.0 h)** |
+
+Peak GPU memory never exceeded 5.17 GiB (B2), so every run fits a much smaller
+GPU than the 16 GB card used here.
+
+Run logs (`metrics.jsonl`, `profile.json`, `config.yaml`) of all 16 runs are in
+`runs/u2/`. `runs/b2_validation.json`, `runs/m1_validation.json` and
+`runs/m2_validation.json` re-score each best checkpoint with
+`evaluation/metrics.field_scores` (micro and per-field F1, exact match); the
+micro F1 equals the logged `val_f1` of every run.
+
+The M1 ablations (no layout, no image, frozen lower layers; 3 seeds each) belong
+to user#4 and are reported in `runs/results.md`. They reuse the M1 command above
+with one override and their own output folder, so they do not overwrite the M1
+runs, for example:
+
+```powershell
+.venv\Scripts\python.exe -m docvision.training.train_tagger --config configs\layoutlmv3.yaml --seed 13 --device cuda --output_dir checkpoints\ablation_no_image --override precision=bf16 gradient_checkpointing=true training.batch_size=2 training.grad_accum_steps=4 training.eval_every_steps=100 training.save_every_steps=100 ablation.use_image=false
+```
+
+The other two variants use `ablation.use_layout=false` and
+`ablation.freeze_lower_layers=<number of frozen encoder layers>`. At 14-20 min
+per run, the nine runs need 2-3 h on this GPU.
 
 Use `training.save_every_steps=100` for new runs: it writes `last/` once per
 epoch instead of four times and lowers the chance of Windows file locks.

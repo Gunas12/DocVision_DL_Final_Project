@@ -1,0 +1,269 @@
+{
+  "parameter_count": 125932179,
+  "timing_scope": "current fit; steps include collation; wall time includes validation and saves",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Ti",
+  "torch_version": "2.15.0+cu132",
+  "cuda_version": "13.2",
+  "device": "cuda",
+  "precision": "bf16",
+  "peak_gpu_memory_bytes": 2542397440,
+  "start_global_step": 0,
+  "end_global_step": 400,
+  "optimizer_steps": 400,
+  "mean_seconds_per_optimizer_step": 0.19089510499995868,
+  "epoch_seconds": [
+    {
+      "epoch": 0,
+      "seconds": 5.296170600000551,
+      "complete": true
+    },
+    {
+      "epoch": 1,
+      "seconds": 3.924464600000647,
+      "complete": true
+    },
+    {
+      "epoch": 2,
+      "seconds": 7.0422650999989855,
+      "complete": true
+    },
+    {
+      "epoch": 3,
+      "seconds": 4.082321300000331,
+      "complete": true
+    },
+    {
+      "epoch": 4,
+      "seconds": 5.457007999999405,
+      "complete": true
+    },
+    {
+      "epoch": 5,
+      "seconds": 3.921269399999801,
+      "complete": true
+    },
+    {
+      "epoch": 6,
+      "seconds": 4.0257682999999815,
+      "complete": true
+    },
+    {
+      "epoch": 7,
+      "seconds": 7.880716499999835,
+      "complete": true
+    },
+    {
+      "epoch": 8,
+      "seconds": 4.8776369000006525,
+      "complete": true
+    },
+    {
+      "epoch": 9,
+      "seconds": 7.065748099999837,
+      "complete": true
+    },
+    {
+      "epoch": 10,
+      "seconds": 5.40569669999968,
+      "complete": true
+    },
+    {
+      "epoch": 11,
+      "seconds": 5.16048260000025,
+      "complete": true
+    },
+    {
+      "epoch": 12,
+      "seconds": 7.691738000001351,
+      "complete": true
+    },
+    {
+      "epoch": 13,
+      "seconds": 5.451593799998591,
+      "complete": true
+    },
+    {
+      "epoch": 14,
+      "seconds": 5.941775099998267,
+      "complete": true
+    },
+    {
+      "epoch": 15,
+      "seconds": 4.703246700000818,
+      "complete": true
+    },
+    {
+      "epoch": 16,
+      "seconds": 5.512651099999857,
+      "complete": true
+    },
+    {
+      "epoch": 17,
+      "seconds": 7.190474999999424,
+      "complete": true
+    },
+    {
+      "epoch": 18,
+      "seconds": 4.0407129999985045,
+      "complete": true
+    },
+    {
+      "epoch": 19,
+      "seconds": 6.660760400000072,
+      "complete": true
+    },
+    {
+      "epoch": 20,
+      "seconds": 4.53290300000117,
+      "complete": true
+    },
+    {
+      "epoch": 21,
+      "seconds": 5.995262899999943,
+      "complete": true
+    },
+    {
+      "epoch": 22,
+      "seconds": 6.223892400001205,
+      "complete": true
+    },
+    {
+      "epoch": 23,
+      "seconds": 4.412007800001447,
+      "complete": true
+    },
+    {
+      "epoch": 24,
+      "seconds": 5.5104637000004,
+      "complete": true
+    },
+    {
+      "epoch": 25,
+      "seconds": 5.573093400000289,
+      "complete": true
+    },
+    {
+      "epoch": 26,
+      "seconds": 4.136020100000678,
+      "complete": true
+    },
+    {
+      "epoch": 27,
+      "seconds": 9.113608399999066,
+      "complete": true
+    },
+    {
+      "epoch": 28,
+      "seconds": 3.764853700000458,
+      "complete": true
+    },
+    {
+      "epoch": 29,
+      "seconds": 6.1424497999996674,
+      "complete": true
+    },
+    {
+      "epoch": 30,
+      "seconds": 4.500863999999638,
+      "complete": true
+    },
+    {
+      "epoch": 31,
+      "seconds": 4.474473699998271,
+      "complete": true
+    },
+    {
+      "epoch": 32,
+      "seconds": 7.376049200000125,
+      "complete": true
+    },
+    {
+      "epoch": 33,
+      "seconds": 4.6739820999991935,
+      "complete": true
+    },
+    {
+      "epoch": 34,
+      "seconds": 5.4945052999992186,
+      "complete": true
+    },
+    {
+      "epoch": 35,
+      "seconds": 5.721742499999891,
+      "complete": true
+    },
+    {
+      "epoch": 36,
+      "seconds": 4.619481800000358,
+      "complete": true
+    },
+    {
+      "epoch": 37,
+      "seconds": 10.715741800000615,
+      "complete": true
+    },
+    {
+      "epoch": 38,
+      "seconds": 7.097958099999232,
+      "complete": true
+    },
+    {
+      "epoch": 39,
+      "seconds": 15.15596099999857,
+      "complete": true
+    },
+    {
+      "epoch": 40,
+      "seconds": 8.266762699999163,
+      "complete": true
+    },
+    {
+      "epoch": 41,
+      "seconds": 8.20951690000038,
+      "complete": true
+    },
+    {
+      "epoch": 42,
+      "seconds": 15.824697000000015,
+      "complete": true
+    },
+    {
+      "epoch": 43,
+      "seconds": 7.164585600001374,
+      "complete": true
+    },
+    {
+      "epoch": 44,
+      "seconds": 14.879462499999136,
+      "complete": true
+    },
+    {
+      "epoch": 45,
+      "seconds": 4.633062099999734,
+      "complete": true
+    },
+    {
+      "epoch": 46,
+      "seconds": 4.371486100000766,
+      "complete": true
+    },
+    {
+      "epoch": 47,
+      "seconds": 9.115068899998732,
+      "complete": true
+    },
+    {
+      "epoch": 48,
+      "seconds": 3.9211787000003824,
+      "complete": true
+    },
+    {
+      "epoch": 49,
+      "seconds": 9.666813300000285,
+      "complete": true
+    }
+  ],
+  "samples_seen": 800,
+  "samples_per_second": 2.4796896739788052,
+  "elapsed_seconds": 322.62101520000033
+}

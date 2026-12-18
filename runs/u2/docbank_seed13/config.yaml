@@ -1,0 +1,48 @@
+ablation:
+  freeze_lower_layers: 0
+  use_image: false
+  use_layout: true
+data:
+  limit: null
+  manifest: data\splits\docbank_subset_v1.json
+  overfit_n: null
+  overlap_tokens: 0
+  zip: data\raw\docbank\DocBank_500K_txt.zip
+dataset: docbank
+gradient_checkpointing: true
+image_size: 224
+labels:
+- abstract
+- author
+- caption
+- date
+- equation
+- figure
+- footer
+- list
+- paragraph
+- reference
+- section
+- table
+- title
+max_length: 512
+model:
+  name: layoutlmv3
+  pretrained: microsoft/layoutlmv3-base
+num_workers: 0
+output_dir: checkpoints\docbank_seed13
+precision: bf16
+seed: 13
+tracking:
+  experiment_name: docvision
+training:
+  batch_size: 2
+  early_stopping_patience: 3
+  eval_every_steps: 500
+  grad_accum_steps: 4
+  lr: 5.0e-05
+  max_epochs: 20
+  max_steps: 3000
+  save_every_steps: 250
+  warmup_ratio: 0.1
+  weight_decay: 0.01

@@ -1,10 +1,16 @@
-# Temporary and unpinned. Owner: user#1.
-# Before the final week, freeze exact versions on the training machine: pip freeze > requirements.txt
-torch
-transformers
+# Training, evaluation and tests. Owner: user#1.
+# Pinned to the versions the runs were trained with (docs/compute_plan.md: Python 3.12, torch 2.15.0+cu132,
+# transformers 5.24.1; runs/b1_validation.json: pytorch-crf 0.7.2, mlflow 3.18.0).
+# The lines without "==" were not recorded in the repo. Replace the whole file on the training machine with
+#   make freeze
+# (pip freeze) and commit the result, then delete this comment block.
+torch==2.15.0
+transformers==5.24.1
+pytorch-crf==0.7.2
+mlflow==3.18.0
 datasets
 seqeval
-pytorch-crf
 pillow
 pyyaml
-mlflow
+numpy
+matplotlib

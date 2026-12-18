@@ -1,0 +1,84 @@
+{
+  "parameter_count": 130179027,
+  "timing_scope": "current fit; steps include collation; wall time includes validation and saves",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Ti",
+  "torch_version": "2.15.0+cu132",
+  "cuda_version": "13.2",
+  "device": "cuda",
+  "precision": "bf16",
+  "peak_gpu_memory_bytes": 2623794176,
+  "start_global_step": 0,
+  "end_global_step": 1300,
+  "optimizer_steps": 1300,
+  "mean_seconds_per_optimizer_step": 0.44888474538460005,
+  "epoch_seconds": [
+    {
+      "epoch": 0,
+      "seconds": 47.436388300000544,
+      "complete": true
+    },
+    {
+      "epoch": 1,
+      "seconds": 47.447272800000064,
+      "complete": true
+    },
+    {
+      "epoch": 2,
+      "seconds": 49.296439499999906,
+      "complete": true
+    },
+    {
+      "epoch": 3,
+      "seconds": 49.314378700000816,
+      "complete": true
+    },
+    {
+      "epoch": 4,
+      "seconds": 50.60023960000035,
+      "complete": true
+    },
+    {
+      "epoch": 5,
+      "seconds": 44.94084610000027,
+      "complete": true
+    },
+    {
+      "epoch": 6,
+      "seconds": 45.54099369999858,
+      "complete": true
+    },
+    {
+      "epoch": 7,
+      "seconds": 50.34632469999997,
+      "complete": true
+    },
+    {
+      "epoch": 8,
+      "seconds": 49.172108200000366,
+      "complete": true
+    },
+    {
+      "epoch": 9,
+      "seconds": 51.29971320000004,
+      "complete": true
+    },
+    {
+      "epoch": 10,
+      "seconds": 49.14900959999977,
+      "complete": true
+    },
+    {
+      "epoch": 11,
+      "seconds": 49.90235759999996,
+      "complete": true
+    },
+    {
+      "epoch": 12,
+      "seconds": 50.70021219999944,
+      "complete": true
+    }
+  ],
+  "samples_seen": 10400,
+  "samples_per_second": 16.37415992028121,
+  "elapsed_seconds": 635.1470884999999
+}

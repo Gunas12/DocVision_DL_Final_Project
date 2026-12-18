@@ -1,2 +1,21 @@
-% Owner: user#1 - Tools and acknowledgements (AI disclosure)
-% Write only your own section. Keep claims backed by a table or figure.
+% Owner: user#1 - Tools and acknowledgements (AI disclosure). Each member adds or confirms their own item.
+\section{Tools and Acknowledgements}
+\label{sec:tools}
+
+\subsection{Software}
+Models were trained with PyTorch and Hugging Face Transformers; the recurrent baseline uses pytorch-crf, entity
+scores come from seqeval, and runs are tracked with MLflow. The demo uses EasyOCR for text recognition, FastAPI for
+the service and Streamlit for the review interface, and is packaged with Docker. Code quality is checked with ruff and
+pytest in a continuous-integration workflow on GitHub.
+
+\subsection{Use of AI Assistance}
+
+AI tools were used during this project, and each team member is responsible for the work they submit. AI-generated output was not treated as a final decision. All design choices, evaluation metrics, data splits, and interpretations of results were reviewed and validated by the team member responsible for the relevant module and discussed with the team during code review.
+
+\begin{itemize}
+    \item Used Claude (Anthropic) to review the repository against the project brief and help plan the implementation.
+\end{itemize}
+
+\subsection{Acknowledgements}
+We thank the authors of CORD, DocBank, LayoutLMv3, LiLT and the other public datasets and models we build on, whose
+licences are listed in Section~\ref{sec:setup}.

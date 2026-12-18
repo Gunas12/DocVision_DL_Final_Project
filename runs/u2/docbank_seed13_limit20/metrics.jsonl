@@ -1,0 +1,25 @@
+{"kind": "run", "global_step": 0, "config": {"seed": 13, "precision": "bf16", "labels": ["abstract", "author", "caption", "date", "equation", "figure", "footer", "list", "paragraph", "reference", "section", "table", "title"], "training": {"batch_size": 2, "grad_accum_steps": 4, "lr": 5e-05, "weight_decay": 0.01, "warmup_ratio": 0.1, "max_epochs": 20, "max_steps": 20, "early_stopping_patience": 100, "eval_every_steps": 10, "save_every_steps": 10}, "max_length": 512, "num_workers": 0, "output_dir": "checkpoints\\docbank_seed13_limit20", "gradient_checkpointing": true, "tracking": {"experiment_name": "docvision"}, "dataset": "docbank", "model": {"name": "layoutlmv3", "pretrained": "microsoft/layoutlmv3-base"}, "image_size": 224, "ablation": {"use_layout": true, "use_image": false, "freeze_lower_layers": 0}, "data": {"zip": "data\\raw\\docbank\\DocBank_500K_txt.zip", "manifest": "data\\splits\\docbank_subset_v1.json", "limit": 20, "overfit_n": null, "overlap_tokens": 0}}, "seed": 13, "git_commit": "3ec3fe2f37bc71a7ff7d51da5236ce46e684f13b", "precision": "bf16"}
+{"kind": "train", "global_step": 1, "loss": 2.54048353433609, "lr": 2.5e-05}
+{"kind": "train", "global_step": 2, "loss": 2.543518304824829, "lr": 5e-05}
+{"kind": "train", "global_step": 3, "loss": 2.039698511362076, "lr": 4.722222222222222e-05}
+{"kind": "train", "global_step": 4, "loss": 1.2869446873664856, "lr": 4.4444444444444447e-05}
+{"kind": "train", "global_step": 5, "loss": 0.8886064440011978, "lr": 4.166666666666667e-05}
+{"kind": "eval", "global_step": 5, "val_f1": 0.06538680859152252, "val_macro_f1": 0.06538680859152252, "val_micro_f1": 0.7391735537190083, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.8500285116897928, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 1.0040717000001678}
+{"kind": "train", "global_step": 6, "loss": 0.5881227850914001, "lr": 3.888888888888889e-05}
+{"kind": "train", "global_step": 7, "loss": 0.5542580112814903, "lr": 3.611111111111111e-05}
+{"kind": "train", "global_step": 8, "loss": 0.6642444133758545, "lr": 3.3333333333333335e-05}
+{"kind": "train", "global_step": 9, "loss": 0.784145787358284, "lr": 3.055555555555556e-05}
+{"kind": "train", "global_step": 10, "loss": 1.079629272222519, "lr": 2.777777777777778e-05}
+{"kind": "eval", "global_step": 10, "val_f1": 0.06538680859152252, "val_macro_f1": 0.06538680859152252, "val_micro_f1": 0.7391735537190083, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.8500285116897928, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.6042869999992035}
+{"kind": "train", "global_step": 11, "loss": 0.4428256005048752, "lr": 2.5e-05}
+{"kind": "train", "global_step": 12, "loss": 0.5542996041476727, "lr": 2.2222222222222223e-05}
+{"kind": "train", "global_step": 13, "loss": 0.4411008134484291, "lr": 1.9444444444444445e-05}
+{"kind": "train", "global_step": 14, "loss": 0.48970450460910797, "lr": 1.6666666666666667e-05}
+{"kind": "train", "global_step": 15, "loss": 0.863651342689991, "lr": 1.388888888888889e-05}
+{"kind": "eval", "global_step": 15, "val_f1": 0.06538680859152252, "val_macro_f1": 0.06538680859152252, "val_micro_f1": 0.7391735537190083, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.8500285116897928, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.6924358000005668}
+{"kind": "train", "global_step": 16, "loss": 0.7883098870515823, "lr": 1.1111111111111112e-05}
+{"kind": "train", "global_step": 17, "loss": 0.9860744774341583, "lr": 8.333333333333334e-06}
+{"kind": "train", "global_step": 18, "loss": 0.2990725338459015, "lr": 5.555555555555556e-06}
+{"kind": "train", "global_step": 19, "loss": 0.5957950577139854, "lr": 2.777777777777778e-06}
+{"kind": "train", "global_step": 20, "loss": 0.17957807891070843, "lr": 0.0}
+{"kind": "eval", "global_step": 20, "val_f1": 0.06538680859152252, "val_macro_f1": 0.06538680859152252, "val_micro_f1": 0.7391735537190083, "val_f1_abstract": 0.0, "val_f1_author": 0.0, "val_f1_caption": 0.0, "val_f1_date": 0.0, "val_f1_equation": 0.0, "val_f1_figure": 0.0, "val_f1_footer": 0.0, "val_f1_list": 0.0, "val_f1_paragraph": 0.8500285116897928, "val_f1_reference": 0.0, "val_f1_section": 0.0, "val_f1_table": 0.0, "val_f1_title": 0.0, "eval_seconds": 0.645655600000282}

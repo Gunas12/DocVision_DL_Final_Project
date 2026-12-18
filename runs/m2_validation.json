@@ -1,0 +1,501 @@
+{
+  "model": "M2 LiLT-RoBERTa-base (text + layout)",
+  "split": "official CORD validation",
+  "best_checkpoint_rule": "highest micro entity F1 (val_f1 in metrics.jsonl); earliest on tie",
+  "aggregation": "mean and sample standard deviation across three seeds",
+  "scoring": "evaluation/metrics.field_scores on the best/ checkpoint, fp32, batch 8; micro F1 equals the logged val_f1",
+  "training_environment": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.24.1",
+    "device": "CUDA, NVIDIA GeForce RTX 5070 Ti (training bf16)"
+  },
+  "runs": [
+    {
+      "seed": 13,
+      "run_id": "lilt_seed13",
+      "logged_parameters": {
+        "config": "configs/lilt.yaml",
+        "precision": "bf16",
+        "parameter_count": 130179027,
+        "git_commit_at_run_time": [
+          "073d74c"
+        ],
+        "code_on_main": "b7f73ed (#12)",
+        "train_receipts": 800,
+        "validation_receipts": 100
+      },
+      "best_epoch": 10,
+      "best_step": 1000,
+      "last_step": 1300,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 941,
+          "correct": 912,
+          "precision": 0.9691817215727949,
+          "recall": 0.977491961414791,
+          "f1": 0.9733191035218783
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 6,
+            "correct": 4,
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.6666666666666666
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 220,
+            "correct": 216,
+            "precision": 0.9818181818181818,
+            "recall": 0.972972972972973,
+            "f1": 0.9773755656108597
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 223,
+            "correct": 219,
+            "precision": 0.9820627802690582,
+            "recall": 0.9954545454545455,
+            "f1": 0.9887133182844243
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 210,
+            "correct": 208,
+            "precision": 0.9904761904761905,
+            "recall": 0.9904761904761905,
+            "f1": 0.9904761904761905
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 16,
+            "correct": 12,
+            "precision": 0.75,
+            "recall": 0.9230769230769231,
+            "f1": 0.8275862068965517
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 66,
+            "correct": 64,
+            "precision": 0.9696969696969697,
+            "recall": 0.9552238805970149,
+            "f1": 0.9624060150375939
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 44,
+            "precision": 0.9361702127659575,
+            "recall": 0.9361702127659575,
+            "f1": 0.9361702127659575
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 101,
+            "correct": 98,
+            "precision": 0.9702970297029703,
+            "recall": 1.0,
+            "f1": 0.9849246231155779
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 52,
+            "correct": 47,
+            "precision": 0.9038461538461539,
+            "recall": 0.94,
+            "f1": 0.9215686274509803
+          }
+        },
+        "document_tag_exact_match": 0.78
+      },
+      "truncated_documents": 0,
+      "best_checkpoint_sha256": "dffe1d42a8cb7c389d6ed169139b267b7a7c9dd13063755190385476c64d9a0e",
+      "f1_history": [
+        {
+          "step": 100,
+          "f1": 0.8408851422550052
+        },
+        {
+          "step": 200,
+          "f1": 0.9136729222520107
+        },
+        {
+          "step": 300,
+          "f1": 0.9344
+        },
+        {
+          "step": 400,
+          "f1": 0.9497620306716023
+        },
+        {
+          "step": 500,
+          "f1": 0.9536
+        },
+        {
+          "step": 600,
+          "f1": 0.9673971138428648
+        },
+        {
+          "step": 700,
+          "f1": 0.9602122015915119
+        },
+        {
+          "step": 800,
+          "f1": 0.9706353443673251
+        },
+        {
+          "step": 900,
+          "f1": 0.9639203015616585
+        },
+        {
+          "step": 1000,
+          "f1": 0.9733191035218783
+        },
+        {
+          "step": 1100,
+          "f1": 0.9634408602150538
+        },
+        {
+          "step": 1200,
+          "f1": 0.9712460063897763
+        },
+        {
+          "step": 1300,
+          "f1": 0.972857903139968
+        }
+      ],
+      "logs": "u2/lilt_seed13/"
+    },
+    {
+      "seed": 42,
+      "run_id": "lilt_seed42",
+      "logged_parameters": {
+        "config": "configs/lilt.yaml",
+        "precision": "bf16",
+        "parameter_count": 130179027,
+        "git_commit_at_run_time": [
+          "073d74c"
+        ],
+        "code_on_main": "b7f73ed (#12)",
+        "train_receipts": 800,
+        "validation_receipts": 100
+      },
+      "best_epoch": 9,
+      "best_step": 900,
+      "last_step": 1200,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 930,
+          "correct": 906,
+          "precision": 0.9741935483870968,
+          "recall": 0.9710610932475884,
+          "f1": 0.9726247987117552
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 4,
+            "correct": 4,
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 215,
+            "correct": 213,
+            "precision": 0.9906976744186047,
+            "recall": 0.9594594594594594,
+            "f1": 0.9748283752860412
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 219,
+            "correct": 217,
+            "precision": 0.9908675799086758,
+            "recall": 0.9863636363636363,
+            "f1": 0.9886104783599089
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 211,
+            "correct": 208,
+            "precision": 0.985781990521327,
+            "recall": 0.9904761904761905,
+            "f1": 0.9881235154394299
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 14,
+            "correct": 11,
+            "precision": 0.7857142857142857,
+            "recall": 0.8461538461538461,
+            "f1": 0.8148148148148148
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 67,
+            "correct": 64,
+            "precision": 0.9552238805970149,
+            "recall": 0.9552238805970149,
+            "f1": 0.9552238805970149
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 50,
+            "correct": 45,
+            "precision": 0.9,
+            "recall": 0.9574468085106383,
+            "f1": 0.9278350515463918
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 98,
+            "correct": 97,
+            "precision": 0.9897959183673469,
+            "recall": 0.9897959183673469,
+            "f1": 0.9897959183673469
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 52,
+            "correct": 47,
+            "precision": 0.9038461538461539,
+            "recall": 0.94,
+            "f1": 0.9215686274509803
+          }
+        },
+        "document_tag_exact_match": 0.82
+      },
+      "truncated_documents": 0,
+      "best_checkpoint_sha256": "bd07d332f9ab4b14b942f10829743cde44abe8c4f093e099724ad63af4654fb4",
+      "f1_history": [
+        {
+          "step": 100,
+          "f1": 0.853658536585366
+        },
+        {
+          "step": 200,
+          "f1": 0.9144634525660965
+        },
+        {
+          "step": 300,
+          "f1": 0.9325544344131704
+        },
+        {
+          "step": 400,
+          "f1": 0.9617834394904459
+        },
+        {
+          "step": 500,
+          "f1": 0.9613733905579399
+        },
+        {
+          "step": 600,
+          "f1": 0.9668094218415418
+        },
+        {
+          "step": 700,
+          "f1": 0.9611650485436892
+        },
+        {
+          "step": 800,
+          "f1": 0.9701173959445037
+        },
+        {
+          "step": 900,
+          "f1": 0.9726247987117552
+        },
+        {
+          "step": 1000,
+          "f1": 0.9663641217298451
+        },
+        {
+          "step": 1100,
+          "f1": 0.9669156883671292
+        },
+        {
+          "step": 1200,
+          "f1": 0.9716122121049813
+        }
+      ],
+      "logs": "u2/lilt_seed42/"
+    },
+    {
+      "seed": 2024,
+      "run_id": "lilt_seed2024",
+      "logged_parameters": {
+        "config": "configs/lilt.yaml",
+        "precision": "bf16",
+        "parameter_count": 130179027,
+        "git_commit_at_run_time": [
+          "073d74c"
+        ],
+        "code_on_main": "b7f73ed (#12)",
+        "train_receipts": 800,
+        "validation_receipts": 100
+      },
+      "best_epoch": 10,
+      "best_step": 1000,
+      "last_step": 1300,
+      "validation": {
+        "micro": {
+          "support": 933,
+          "predicted": 939,
+          "correct": 911,
+          "precision": 0.9701810436634718,
+          "recall": 0.9764201500535906,
+          "f1": 0.9732905982905983
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 6,
+            "correct": 4,
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.6666666666666666
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 223,
+            "correct": 216,
+            "precision": 0.968609865470852,
+            "recall": 0.972972972972973,
+            "f1": 0.9707865168539326
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 223,
+            "correct": 219,
+            "precision": 0.9820627802690582,
+            "recall": 0.9954545454545455,
+            "f1": 0.9887133182844243
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 208,
+            "correct": 207,
+            "precision": 0.9951923076923077,
+            "recall": 0.9857142857142858,
+            "f1": 0.9904306220095693
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 14,
+            "correct": 11,
+            "precision": 0.7857142857142857,
+            "recall": 0.8461538461538461,
+            "f1": 0.8148148148148148
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 67,
+            "correct": 64,
+            "precision": 0.9552238805970149,
+            "recall": 0.9552238805970149,
+            "f1": 0.9552238805970149
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 45,
+            "precision": 0.9574468085106383,
+            "recall": 0.9574468085106383,
+            "f1": 0.9574468085106383
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 99,
+            "correct": 98,
+            "precision": 0.98989898989899,
+            "recall": 1.0,
+            "f1": 0.9949238578680203
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 52,
+            "correct": 47,
+            "precision": 0.9038461538461539,
+            "recall": 0.94,
+            "f1": 0.9215686274509803
+          }
+        },
+        "document_tag_exact_match": 0.79
+      },
+      "truncated_documents": 0,
+      "best_checkpoint_sha256": "125859fa06a005b617daaca37cbca9af8ac8905d660a0d0c10f3551e21c044f0",
+      "f1_history": [
+        {
+          "step": 100,
+          "f1": 0.7834394904458599
+        },
+        {
+          "step": 200,
+          "f1": 0.9152719665271967
+        },
+        {
+          "step": 300,
+          "f1": 0.9238845144356954
+        },
+        {
+          "step": 400,
+          "f1": 0.9469214437367304
+        },
+        {
+          "step": 500,
+          "f1": 0.9616613418530352
+        },
+        {
+          "step": 600,
+          "f1": 0.9600000000000001
+        },
+        {
+          "step": 700,
+          "f1": 0.9663641217298451
+        },
+        {
+          "step": 800,
+          "f1": 0.9653702717101759
+        },
+        {
+          "step": 900,
+          "f1": 0.9652220438737293
+        },
+        {
+          "step": 1000,
+          "f1": 0.9732905982905983
+        },
+        {
+          "step": 1100,
+          "f1": 0.9684660609299839
+        },
+        {
+          "step": 1200,
+          "f1": 0.9666136724960255
+        },
+        {
+          "step": 1300,
+          "f1": 0.9712460063897763
+        }
+      ],
+      "logs": "u2/lilt_seed2024/"
+    }
+  ],
+  "summary": {
+    "field_f1": {
+      "mean": 0.9730781668414106,
+      "sample_std": 0.0003928869211274427
+    },
+    "document_tag_exact_match": {
+      "mean": 0.7966666666666666,
+      "sample_std": 0.020816659994661285
+    }
+  }
+}
