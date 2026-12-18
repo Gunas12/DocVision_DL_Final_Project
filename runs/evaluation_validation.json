@@ -1,12 +1,30 @@
 {
   "split": "validation",
-  "commit": "e5a11bc189e6ce1034b700495128548e5623f3d1",
+  "commit": "b76e72edb4abc577ddf816b11ad6868596a90a6d",
   "receipts": 100,
   "suite": [
     {
       "model": "B0",
       "seed": null,
       "checkpoint_sha256": null,
+      "heads": []
+    },
+    {
+      "model": "B1",
+      "seed": 13,
+      "checkpoint_sha256": "3e73352d2bb3c412d676335093c77b877292cd0090aeabb5aec5021fd6b588a6",
+      "heads": []
+    },
+    {
+      "model": "B1",
+      "seed": 42,
+      "checkpoint_sha256": "78f4dc78735ea17c88693e37ea897d12b9a620598144a8861c8cb4a4cca4a363",
+      "heads": []
+    },
+    {
+      "model": "B1",
+      "seed": 2024,
+      "checkpoint_sha256": "bdffc34af396518c18fd0e637f9973c6a7f80cf1d6974a31f93ba2439b92f192",
       "heads": []
     },
     {
@@ -168,6 +186,273 @@
           }
         },
         "document_tag_exact_match": 0.02
+      }
+    },
+    {
+      "model": "B1",
+      "seed": 13,
+      "scores": {
+        "micro": {
+          "support": 933,
+          "predicted": 934,
+          "correct": 860,
+          "precision": 0.9207708779443254,
+          "recall": 0.9217577706323687,
+          "f1": 0.9212640599892876
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 4,
+            "correct": 4,
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 228,
+            "correct": 199,
+            "precision": 0.8728070175438597,
+            "recall": 0.8963963963963963,
+            "f1": 0.8844444444444445
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 227,
+            "correct": 208,
+            "precision": 0.9162995594713657,
+            "recall": 0.9454545454545454,
+            "f1": 0.930648769574944
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 207,
+            "correct": 197,
+            "precision": 0.9516908212560387,
+            "recall": 0.9380952380952381,
+            "f1": 0.9448441247002398
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 8,
+            "correct": 8,
+            "precision": 1.0,
+            "recall": 0.6153846153846154,
+            "f1": 0.7619047619047619
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 63,
+            "correct": 60,
+            "precision": 0.9523809523809523,
+            "recall": 0.8955223880597015,
+            "f1": 0.9230769230769231
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 44,
+            "precision": 0.9361702127659575,
+            "recall": 0.9361702127659575,
+            "f1": 0.9361702127659575
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 100,
+            "correct": 94,
+            "precision": 0.94,
+            "recall": 0.9591836734693877,
+            "f1": 0.9494949494949495
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 50,
+            "correct": 46,
+            "precision": 0.92,
+            "recall": 0.92,
+            "f1": 0.92
+          }
+        },
+        "document_tag_exact_match": 0.65
+      }
+    },
+    {
+      "model": "B1",
+      "seed": 42,
+      "scores": {
+        "micro": {
+          "support": 933,
+          "predicted": 910,
+          "correct": 851,
+          "precision": 0.9351648351648352,
+          "recall": 0.9121114683815649,
+          "f1": 0.9234943027672273
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 5,
+            "correct": 4,
+            "precision": 0.8,
+            "recall": 0.6666666666666666,
+            "f1": 0.7272727272727273
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 216,
+            "correct": 195,
+            "precision": 0.9027777777777778,
+            "recall": 0.8783783783783784,
+            "f1": 0.8904109589041096
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 222,
+            "correct": 206,
+            "precision": 0.9279279279279279,
+            "recall": 0.9363636363636364,
+            "f1": 0.9321266968325792
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 198,
+            "correct": 194,
+            "precision": 0.9797979797979798,
+            "recall": 0.9238095238095239,
+            "f1": 0.9509803921568627
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 9,
+            "correct": 8,
+            "precision": 0.8888888888888888,
+            "recall": 0.6153846153846154,
+            "f1": 0.7272727272727273
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 65,
+            "correct": 62,
+            "precision": 0.9538461538461539,
+            "recall": 0.9253731343283582,
+            "f1": 0.9393939393939394
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 47,
+            "correct": 44,
+            "precision": 0.9361702127659575,
+            "recall": 0.9361702127659575,
+            "f1": 0.9361702127659575
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 98,
+            "correct": 95,
+            "precision": 0.9693877551020408,
+            "recall": 0.9693877551020408,
+            "f1": 0.9693877551020408
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 50,
+            "correct": 43,
+            "precision": 0.86,
+            "recall": 0.86,
+            "f1": 0.86
+          }
+        },
+        "document_tag_exact_match": 0.65
+      }
+    },
+    {
+      "model": "B1",
+      "seed": 2024,
+      "scores": {
+        "micro": {
+          "support": 933,
+          "predicted": 886,
+          "correct": 818,
+          "precision": 0.9232505643340858,
+          "recall": 0.8767416934619507,
+          "f1": 0.8993952721275426
+        },
+        "per_field": {
+          "DISCOUNT": {
+            "support": 6,
+            "predicted": 4,
+            "correct": 4,
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8
+          },
+          "ITEM_NAME": {
+            "support": 222,
+            "predicted": 204,
+            "correct": 183,
+            "precision": 0.8970588235294118,
+            "recall": 0.8243243243243243,
+            "f1": 0.8591549295774648
+          },
+          "PRICE": {
+            "support": 220,
+            "predicted": 203,
+            "correct": 192,
+            "precision": 0.9458128078817734,
+            "recall": 0.8727272727272727,
+            "f1": 0.9078014184397163
+          },
+          "QTY": {
+            "support": 210,
+            "predicted": 194,
+            "correct": 191,
+            "precision": 0.9845360824742269,
+            "recall": 0.9095238095238095,
+            "f1": 0.9455445544554455
+          },
+          "SERVICE": {
+            "support": 13,
+            "predicted": 9,
+            "correct": 8,
+            "precision": 0.8888888888888888,
+            "recall": 0.6153846153846154,
+            "f1": 0.7272727272727273
+          },
+          "SUBTOTAL": {
+            "support": 67,
+            "predicted": 71,
+            "correct": 61,
+            "precision": 0.8591549295774648,
+            "recall": 0.9104477611940298,
+            "f1": 0.8840579710144928
+          },
+          "TAX": {
+            "support": 47,
+            "predicted": 55,
+            "correct": 44,
+            "precision": 0.8,
+            "recall": 0.9361702127659575,
+            "f1": 0.8627450980392157
+          },
+          "TOTAL": {
+            "support": 98,
+            "predicted": 99,
+            "correct": 92,
+            "precision": 0.9292929292929293,
+            "recall": 0.9387755102040817,
+            "f1": 0.934010152284264
+          },
+          "UNIT_PRICE": {
+            "support": 50,
+            "predicted": 47,
+            "correct": 43,
+            "precision": 0.9148936170212766,
+            "recall": 0.86,
+            "f1": 0.8865979381443299
+          }
+        },
+        "document_tag_exact_match": 0.65
       }
     },
     {
