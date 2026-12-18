@@ -1,0 +1,104 @@
+{
+  "parameter_count": 125932179,
+  "timing_scope": "current fit; steps include collation; wall time includes validation and saves",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Ti",
+  "torch_version": "2.15.0+cu132",
+  "cuda_version": "13.2",
+  "device": "cuda",
+  "precision": "bf16",
+  "peak_gpu_memory_bytes": 1255446528,
+  "start_global_step": 0,
+  "end_global_step": 1700,
+  "optimizer_steps": 1700,
+  "mean_seconds_per_optimizer_step": 0.5672992317647039,
+  "epoch_seconds": [
+    {
+      "epoch": 0,
+      "seconds": 67.75311079999983,
+      "complete": true
+    },
+    {
+      "epoch": 1,
+      "seconds": 65.99975790000008,
+      "complete": true
+    },
+    {
+      "epoch": 2,
+      "seconds": 67.76615160000028,
+      "complete": true
+    },
+    {
+      "epoch": 3,
+      "seconds": 66.5279915000001,
+      "complete": true
+    },
+    {
+      "epoch": 4,
+      "seconds": 68.17431170000009,
+      "complete": true
+    },
+    {
+      "epoch": 5,
+      "seconds": 68.34206840000024,
+      "complete": true
+    },
+    {
+      "epoch": 6,
+      "seconds": 65.52098739999974,
+      "complete": true
+    },
+    {
+      "epoch": 7,
+      "seconds": 65.49670130000004,
+      "complete": true
+    },
+    {
+      "epoch": 8,
+      "seconds": 65.1726563000002,
+      "complete": true
+    },
+    {
+      "epoch": 9,
+      "seconds": 64.1371196,
+      "complete": true
+    },
+    {
+      "epoch": 10,
+      "seconds": 64.4776168999997,
+      "complete": true
+    },
+    {
+      "epoch": 11,
+      "seconds": 66.21055430000024,
+      "complete": true
+    },
+    {
+      "epoch": 12,
+      "seconds": 64.0393055999998,
+      "complete": true
+    },
+    {
+      "epoch": 13,
+      "seconds": 65.0248486999999,
+      "complete": true
+    },
+    {
+      "epoch": 14,
+      "seconds": 63.99750979999999,
+      "complete": true
+    },
+    {
+      "epoch": 15,
+      "seconds": 64.47436870000001,
+      "complete": true
+    },
+    {
+      "epoch": 16,
+      "seconds": 64.3394244000001,
+      "complete": true
+    }
+  ],
+  "samples_seen": 13600,
+  "samples_per_second": 12.170514093895655,
+  "elapsed_seconds": 1117.4548498999998
+}
