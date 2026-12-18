@@ -14,8 +14,10 @@ dataset~\cite{park2019cord}. On 100 validation receipts, the text-only
 BiLSTM--CRF baseline reaches a mean field F1 of $0.9147 \pm 0.0133$ across
 three seeds. In each run, 65 of the 100 receipts have every word tagged
 correctly. A single missed price can leave a receipt incomplete even when
-the other fields are correct.
-% Source: runs/results.md, B1 validation. The spread is the sample standard deviation.
+the other fields are correct. LiLT~\cite{wang2022lilt}, which also reads the word
+boxes and is the model used in our demo, reaches $0.9731 \pm 0.0004$ on the same
+receipts and tags every word correctly in $79.7 \pm 2.1$ of them.
+% Source: runs/results.md, B1 and M2 validation. The spread is the sample standard deviation.
 
 The system makes three contributions.
 \begin{itemize}

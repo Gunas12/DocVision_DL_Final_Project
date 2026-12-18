@@ -5,14 +5,18 @@
 \subsection{From page image to fields}
 The OCR engine returns one box per word. Segments that hold several words are
 split, with the width shared by character position, and words are sorted by row
-and then from left to right, as in the training data. The engine scales
+and then from left to right, as in the training data. An amount that OCR cut at
+its thousands separator is joined again when the two parts almost touch. The engine scales
 horizontal coordinates by page width and vertical coordinates by page height,
 rounding and clipping each coordinate to $[0,1000]$. This preserves relative
 positions across scan resolutions. A configured tagger predicts a BIO label and
 confidence per word. Without a configured model, the pipeline uses the B0 rule
 tagger. The structure module decodes spans and groups them into line items by
-row geometry or, when configured, a learned relation head. Validation adds
+row geometry or, when configured, a learned relation head. The head is used only
+with the tagger it was trained on. Validation adds
 field-specific flags and a document-level review decision to the resulting JSON.
+Pages with several different totals, pages longer than the model input, and pages
+without any field are always sent to review.
 
 \subsection{API and review interface}
 FastAPI provides two POST endpoints. \texttt{POST /extract} accepts an image
@@ -50,11 +54,12 @@ of corrected fields and lets the operator export feedback or preview retraining.
 \subsection{Learning from corrections}
 Each saved edit appends one JSON Lines (JSONL) record containing the image
 hash, prediction, correction, timestamp, and record identifier. The fine-tuning
-routine keeps the OCR words that produced each unchanged field. A changed value
+routine uses the last correction of each page. It keeps the OCR words that produced each unchanged field. A changed value
 is matched to unclaimed contiguous words; if OCR misread the value, its original
 words keep the field label. A record with a value that cannot be located is
 skipped. Records hold no page image, so only checkpoints without an image branch,
 such as LiLT, can be fine-tuned. A preview reports how many records yield training
 examples. A training run requires a configured checkpoint and at least two
 aligned examples. It holds out the last example for validation and saves
-training state so an interrupted run can resume.
+training state so an interrupted run can resume. A new set of corrections starts
+a separate run from the original checkpoint.
