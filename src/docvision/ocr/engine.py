@@ -69,7 +69,63 @@ def _quad_box(quad: object) -> tuple[float, float, float, float]:
 
 
 # A word, or an amount whose separator OCR surrounded with spaces ("52 . 000").
-_WORD = re.compile(r"\S*\d(?:\s?[.,]\s?\d{3})+(?!\d)|\S+")
+_WORD = re.compile(r"\S*\d(?:\s?[.,]\s?\d{3})+(?:[.,]\d{1,2})?(?!\d)|\S+")
+# Grouped digits with the letters that EasyOCR most often returns for a zero ("20,O00").
+_ZERO_LOOKALIKE = re.compile(r"(?<!\w)\d[\doOQ]{0,2}(?:\s?[.,]\s?[\doOQ]{3})+(?!\w)")
+_ZEROS = str.maketrans("oOQ", "000")
+_AMOUNT_HEAD = re.compile(r"(?:^|.*[^\d.,])(\d{1,3}(?:[.,]\d{3})*)\s?([.,_]?)\s?_?$")
+_AMOUNT_TAIL = re.compile(r"[\doOQ]{3}(?:[.,]\d{1,2})?$")
+
+
+def _join_split_amounts(
+    segments: list[tuple[str, tuple[float, float, float, float]]],
+) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Rejoin an amount that OCR cut at its thousands separator ("45_" + "500").
+
+    Only a digit group that almost touches the previous one is joined, so a quantity and
+    a price in neighbouring columns stay apart. A comma read as a tiny extra segment
+    inside the joined amount is dropped.
+    """
+    joined = [(text.strip(), box) for text, box in segments]
+    position = 0
+    while position < len(joined):
+        text, box = joined[position]
+        head = _AMOUNT_HEAD.match(text)
+        match = None
+        for other, (tail, tail_box) in enumerate(joined):
+            if other == position or not head or not _AMOUNT_TAIL.match(tail):
+                continue
+            height = min(box[3] - box[1], tail_box[3] - tail_box[1])
+            offset = abs(box[1] + box[3] - tail_box[1] - tail_box[3]) / 2
+            if abs(tail_box[0] - box[2]) <= 0.25 * height and offset <= 0.5 * height:
+                match = other
+                break
+        if match is None:
+            position += 1
+            continue
+        tail, tail_box = joined[match]
+        used = re.findall(r"[.,]", head[1])
+        separator = head[2].strip("_") or (used[-1] if used else ",")
+        union = (box[0], min(box[1], tail_box[1]), tail_box[2], max(box[3], tail_box[3]))
+        height = min(box[3] - box[1], tail_box[3] - tail_box[1])
+        joined[position] = (
+            text[: head.end(1)] + separator + tail[:3].translate(_ZEROS) + tail[3:],
+            union,
+        )
+        joined = [
+            (other_text, other_box)
+            for index, (other_text, other_box) in enumerate(joined)
+            if index != match
+            and not (
+                index != position
+                and len(other_text) == 1
+                and other_box[3] - other_box[1] <= 0.5 * height
+                and abs((other_box[0] + other_box[2]) / 2 - box[2]) <= 0.25 * height
+                and union[1] <= (other_box[1] + other_box[3]) / 2 <= union[3]
+            )
+        ]
+        position = 0
+    return joined
 
 
 def _split_segment(
@@ -77,7 +133,7 @@ def _split_segment(
 ) -> list[tuple[str, tuple[float, float, float, float]]]:
     """Split a multi-word segment; each word gets a width share by character position."""
     x1, y1, x2, y2 = box
-    text = text.strip()
+    text = _ZERO_LOOKALIKE.sub(lambda m: m.group().translate(_ZEROS), text.strip())
     scale = (x2 - x1) / max(1, len(text))
     return [
         (
@@ -140,7 +196,7 @@ class OCREngine:
             try:
                 pairs = [
                     word
-                    for text, box in self._run_backend(backend, image)
+                    for text, box in _join_split_amounts(self._run_backend(backend, image))
                     for word in _split_segment(text, box)
                 ]
                 pairs = _reading_order(pairs)

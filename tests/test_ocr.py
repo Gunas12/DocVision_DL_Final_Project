@@ -45,9 +45,48 @@ def test_words_follow_rows_even_when_boxes_are_slightly_tilted(monkeypatch):
         ("Rp 1 . 250 . 000", ["Rp", "1.250.000"]),
         ("2 x 15.000", ["2", "x", "15.000"]),
         ("No. 12, Baku", ["No.", "12,", "Baku"]),
+        ("1,234.56", ["1,234.56"]),
+        ("Rp 1.234,56", ["Rp", "1.234,56"]),
+        ("20,O00", ["20,000"]),
+        ("COO 12", ["COO", "12"]),
     ],
 )
 def test_amounts_split_by_ocr_are_kept_together(monkeypatch, segment, expected):
     words, _ = _extract(monkeypatch, [(segment, (0, 0, 500, 20))])
 
     assert words == expected
+
+
+@pytest.mark.parametrize(
+    ("segments", "expected"),
+    [
+        # Boxes measured with EasyOCR on demo receipts 0 and 4.
+        ([("45_", (493, 679, 565, 745)), ("500", (571, 679, 669, 745))], ["45,500"]),
+        ([("50.", (168, 616, 202, 648)), ("O00", (194, 606, 248, 647))], ["50.000"]),
+        # The comma itself was read as a tiny "1" (demo receipt 3).
+        (
+            [
+                ("28", (597, 186, 689, 265)),
+                ("1", (685, 239, 706, 263)),
+                ("00o", (699, 186, 823, 265)),
+            ],
+            ["28,000"],
+        ),
+        # Quantity and price in neighbouring columns are two values.
+        ([("2", (100, 10, 110, 30)), ("500", (200, 10, 230, 30))], ["2", "500"]),
+        # The same columns on different rows are two values.
+        ([("45", (100, 10, 140, 30)), ("500", (141, 40, 180, 60))], ["45", "500"]),
+    ],
+)
+def test_amount_cut_into_segments_is_rejoined(monkeypatch, segments, expected):
+    words, _ = _extract(monkeypatch, segments)
+
+    assert words == expected
+
+
+def test_rejoined_amount_covers_both_boxes(monkeypatch):
+    _, boxes = _extract(
+        monkeypatch, [("45_", (493, 679, 565, 745)), ("500", (571, 675, 669, 740))]
+    )
+
+    assert boxes == [[493, 675, 669, 745]]
