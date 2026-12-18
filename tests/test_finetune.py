@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from docvision.feedback.finetune import _align_feedback, finetune
 
 
@@ -101,3 +103,24 @@ def test_record_with_a_value_missing_from_ocr_is_not_used():
     record = _record(["Tea", "4.00"], [{"name": ("Tea", [0])}], total=("98.75", []))
 
     assert _align_feedback(record) is None
+
+
+@pytest.mark.parametrize(
+    ("family", "use_image", "refused"),
+    [("layoutlmv3", True, True), ("layoutlmv3", False, False), ("lilt", False, False)],
+)
+def test_image_based_checkpoint_is_refused(tmp_path, family, use_image, refused):
+    pytest.importorskip("yaml")
+    (tmp_path / "config.yaml").write_text(
+        f"model: {{name: {family}}}\nablation: {{use_image: {str(use_image).lower()}}}\n",
+        encoding="utf-8",
+    )
+    feedback_path = tmp_path / "corrections.jsonl"
+    feedback_path.write_text(
+        (json.dumps(_feedback_record()) + "\n") * 2, encoding="utf-8"
+    )
+
+    result = finetune(feedback_path=feedback_path, checkpoint_dir=tmp_path)
+
+    assert result["mode"] == "dry_run"
+    assert ("LiLT" in result["reason"]) is refused

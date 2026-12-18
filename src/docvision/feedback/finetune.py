@@ -175,6 +175,20 @@ def _prepare_examples(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def _needs_page_image(checkpoint: Path) -> bool:
+    """Read the saved tagger config; only LayoutLMv3 with its image branch needs pages."""
+    config_path = checkpoint / "config.yaml"
+    if not config_path.is_file():
+        return False
+    import yaml
+
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    family = (config.get("model") or {}).get("name", "layoutlmv3")
+    return family == "layoutlmv3" and (config.get("ablation") or {}).get(
+        "use_image", True
+    )
+
+
 def finetune(
     *,
     feedback_path: str | Path | None = None,
@@ -196,12 +210,19 @@ def finetune(
     examples = _prepare_examples(corrections)
     checkpoint_value = checkpoint_dir or os.environ.get("DOCVISION_MODEL_DIR")
     checkpoint = Path(checkpoint_value) if checkpoint_value else None
-    can_train = checkpoint is not None and checkpoint.is_dir() and len(examples) >= 2
+    has_checkpoint = checkpoint is not None and checkpoint.is_dir()
+    needs_image = has_checkpoint and _needs_page_image(checkpoint)
+    can_train = has_checkpoint and not needs_image and len(examples) >= 2
     if dry_run or not can_train:
         reasons = []
         if not can_train:
-            if checkpoint is None or not checkpoint.is_dir():
+            if not has_checkpoint:
                 reasons.append("A trained model checkpoint is not configured.")
+            if needs_image:
+                reasons.append(
+                    "Corrections store no page image, so this image-based checkpoint "
+                    "would train on blank pages. Use a LiLT checkpoint."
+                )
             if len(examples) < 2:
                 reasons.append(
                     "At least two corrections with aligned OCR words are required."
