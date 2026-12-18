@@ -39,7 +39,11 @@ def parse_quantity(text):
 def _parse_value(kind, text):
     if kind == "ITEM_NAME":
         return None
-    return parse_quantity(text) if kind == "QTY" else parse_amount(text)
+    if kind == "QTY":
+        return parse_quantity(text)
+    if kind == "UNIT_PRICE":
+        text = re.sub(r"^[@x\u00d7]\s*", "", text.strip(), flags=re.IGNORECASE)
+    return parse_amount(text)
 
 
 @dataclass

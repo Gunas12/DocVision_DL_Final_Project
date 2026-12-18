@@ -70,6 +70,14 @@ class DecodeTests(unittest.TestCase):
         self.assertEqual(document.menu[0].qty.value, 2)
         self.assertEqual(validate(document.to_dict())["review_flags"], [])
 
+    def test_unit_price_markers(self):
+        box = [[0, 0, 10, 10]]
+        for text in ("@15.000", "@ 15,000", "x 15.000", "15.000"):
+            with self.subTest(text=text):
+                span = decode([text], box, ["B-UNIT_PRICE"], [1])[0]
+                self.assertEqual(span.field.value, 15000)
+        self.assertIsNone(decode(["@15.000"], box, ["B-TOTAL"], [1])[0].field.value)
+
     def test_baseline_and_structure(self):
         words = ["Green", "Tea", "2", "3.00", "6.00", "Total", "6.00"]
         boxes = [
