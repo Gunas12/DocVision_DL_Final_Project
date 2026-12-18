@@ -74,13 +74,18 @@ def validate(document, confidence_threshold=0.8, validation_options=None):
     adjustments = [
         values[k] if result.get(k) else 0 for k in ("tax", "service", "discount")
     ]
-    if values["subtotal"] is not None and None not in adjustments:
+    base, message = (
+        values["subtotal"],
+        "Subtotal plus tax and service minus discount differs from total.",
+    )
+    if result.get("subtotal") is None and amounts and None not in amounts:
+        # No printed subtotal: the line amounts are the only evidence for the total.
+        base = sum(amounts)
+        message = "Line amounts plus tax and service minus discount differ from total."
+    if base is not None and None not in adjustments:
         tax, service, discount = adjustments
         compare(
-            values["subtotal"] + tax + service - abs(discount),
-            values["total"],
-            "TOTAL",
-            "Subtotal plus tax and service minus discount differs from total.",
+            base + tax + service - abs(discount), values["total"], "TOTAL", message
         )
     result.update(review_flags=flags, needs_review=bool(flags))
     return result
