@@ -1,8 +1,11 @@
 import pytest
 
 from docvision.serve.ui import (
+    _MODEL_OPTIONS,
     _box_color,
     _corrections_per_document,
+    _default_model_index,
+    _model_caption,
     _ocr_engine,
     _review_effort_stages,
 )
@@ -56,3 +59,15 @@ def test_review_effort_stages_keep_their_order(tmp_path):
     )
 
     assert list(_review_effort_stages(path).items()) == [("Tagger", 2), ("+ rules", 1.5)]
+
+
+def test_model_selection_follows_the_environment(monkeypatch):
+    monkeypatch.delenv("DOCVISION_MODEL_NAME", raising=False)
+    assert _MODEL_OPTIONS[_default_model_index()] == "LiLT"
+    monkeypatch.setenv("DOCVISION_MODEL_NAME", "layoutlmv3")
+    assert _MODEL_OPTIONS[_default_model_index()] == "LayoutLMv3-base"
+
+
+def test_missing_checkpoint_is_not_presented_as_a_trained_model():
+    assert "B0" in _model_caption({"type": "fallback", "name": "LiLT"})
+    assert _model_caption({"type": "configured", "name": "LiLT"}) == "Model: LiLT"

@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-_MODEL_OPTIONS = ("LayoutLMv3-base", "LiLT", "XLM-R")
+_MODEL_OPTIONS = ("LiLT", "LayoutLMv3-base", "XLM-R")
 _MODEL_KEYS = {
     "LayoutLMv3-base": "layoutlmv3",
     "LiLT": "lilt",
@@ -254,6 +254,21 @@ def _confidence_chip(st: Any, value: dict[str, Any], threshold: float) -> None:
         f"Confidence {confidence:.2f}</span>",
         unsafe_allow_html=True,
     )
+
+
+def _default_model_index() -> int:
+    """Preselect the family named by DOCVISION_MODEL_NAME, else LiLT."""
+    name = os.environ.get("DOCVISION_MODEL_NAME", "lilt").casefold()
+    for index, option in enumerate(_MODEL_OPTIONS):
+        if name in (option.casefold(), _MODEL_KEYS[option]):
+            return index
+    return 0
+
+
+def _model_caption(model_info: dict[str, Any]) -> str:
+    if model_info["type"] == "fallback":
+        return "Model: B0 rules (no checkpoint configured)"
+    return f"Model: {model_info['name']}"
 
 
 def _build_ocr_engine(backend: str):
@@ -546,7 +561,9 @@ def main() -> None:
 
     st.sidebar.title("DocVision")
     page = st.sidebar.radio("Screen", ("Upload & Queue", "Review", "Dashboard"))
-    model_label = st.sidebar.selectbox("Model", _MODEL_OPTIONS)
+    model_label = st.sidebar.selectbox(
+        "Model", _MODEL_OPTIONS, index=_default_model_index()
+    )
     ocr_backend = st.sidebar.selectbox(
         "OCR engine", ("auto", "easyocr", "paddleocr", "tesseract")
     )
@@ -567,7 +584,7 @@ def main() -> None:
     st.sidebar.divider()
     model_info = get_model_info(_MODEL_KEYS[model_label])
     st.sidebar.caption(f"System health: Ready ({model_info['type']})")
-    st.sidebar.caption(f"Model: {model_info['name']}")
+    st.sidebar.caption(_model_caption(model_info))
     st.sidebar.caption(f"OCR selection: {ocr_backend}")
     latencies = [float(item["latency"]) for item in st.session_state["queue"]]
     st.sidebar.caption(
