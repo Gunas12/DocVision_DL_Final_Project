@@ -22,6 +22,7 @@ x-docvision-env:
 
 x-docvision-volumes: &docvision-volumes
   - ./checkpoints:/app/checkpoints:ro # trained weights are not in Git
+  - ./runs:/app/runs:ro
   - ./data/feedback:/app/data/feedback # saved corrections (JSONL), shared by API and UI
   - hf-cache:/home/app/.cache/huggingface # processor/tokenizer cache, works offline after the first run
   - easyocr-cache:/home/app/.EasyOCR # OCR weights, downloaded once; start once with internet before the defence
