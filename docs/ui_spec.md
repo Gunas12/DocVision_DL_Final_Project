@@ -8,8 +8,8 @@ The interface uses Streamlit's wide layout with a 1366 px maximum content width 
 - Upload multiple JPG, PNG, or PDF files. Each PDF page becomes its own queue entry.
 - `Process uploads` runs `pipeline/infer.py` with the selected model, OCR backend, confidence threshold, and validation rules.
 - The queue reports document status (`Needs review`, `Auto-approved`, `Approved`, `Corrected`, or `Skipped`), flag count, minimum field confidence, and inference latency.
-- Sidebar controls select LayoutLMv3-base, LiLT, or XLM-R; EasyOCR, PaddleOCR, Tesseract, or automatic OCR fallback; a review threshold (tau) defaulting to `DOCVISION_REVIEW_TAU` or 0.80; and arithmetic, format, required-field, and confidence checks.
-- PDF support uses `pdf2image` and requires Poppler to be installed on the host. A missing converter is reported in the upload screen.
+- Rules update unreviewed pages immediately. Model and OCR changes apply to new uploads. Depending on installed backends and checkpoints, sidebar controls select LayoutLMv3-base, LiLT, or XLM-R; EasyOCR, PaddleOCR, Tesseract, or automatic OCR fallback; a review threshold (tau) defaulting to `DOCVISION_REVIEW_TAU` or 0.80; and arithmetic, format, required-field, and confidence checks.
+- PyMuPDF renders up to 20 unlocked pages per PDF without Poppler. Each page is capped at 2400 pixels on its longest edge.
 - The sidebar reports the active model configuration, selected OCR backend, and observed p50 latency.
 
 ## 2. Review
@@ -25,7 +25,7 @@ The interface uses Streamlit's wide layout with a 1366 px maximum content width 
 - KPI cards show documents processed, corrected fields per reviewed document in this session, auto-approved percentage, and observed latency p50/p95.
 - A bar chart counts corrected fields from stored prediction/correction pairs.
 - The review-effort panel reads `runs/review_effort.json`, written by `evaluation/review_effort.py`: `{"stages": [{"name": "Tagger only", "corrections_per_document": 0.0}, ...]}`. Without the file the panel says that nothing has been measured. Count corrections with `docvision.feedback.changes.changed_fields` so that the dashboard and the report share one definition.
-- Active-learning progress shows stored corrections toward 50. `Retrain model` runs a dry-run preview unless the short fine-tuning option is enabled. `Export corrections` downloads JSONL feedback.
+- Active-learning progress shows stored corrections toward 50. The alignment preview runs automatically. Fine-tuning requires trained LiLT weights and two aligned examples. `Export corrections` downloads JSONL feedback.
 
 ## Color legend
 
@@ -71,5 +71,16 @@ these documents only. The report must call the corrections simulated.
 2. Upload `docs/demo/synthetic_receipt.png` (its items do not sum to the subtotal) and a multi-page PDF, keep threshold tau at 0.80, and process the queue.
 3. Open a flagged receipt, inspect colored boxes and confidence values, correct an item name or total, then select `Save corrections`.
 4. Approve a second document and skip a third to demonstrate the three review outcomes.
-5. Open the dashboard, inspect observed latency and correction counts, export the JSONL records, and click `Retrain model` to show the dry-run summary.
+5. Open the dashboard, inspect observed latency and correction counts, export the JSONL records, and check the aligned example count.
 6. If a compatible checkpoint and enough aligned corrections are configured, opt into short CPU fine-tuning; the trainer resumes from its last checkpoint on subsequent runs.
+
+## Windows and local demo
+
+Run these commands from the project root in the activated virtual environment:
+
+    python -m pip install -r requirements-demo.txt
+    python -m streamlit run src/docvision/serve/ui.py
+
+Use a trained DocVision LiLT folder with the tokenizer, config.yaml, labels.json, config.json and model weights. Place it at checkpoints/lilt or set DOCVISION_MODEL_DIR_LILT to its path before starting Streamlit. Training saves a separate checkpoint. Select the new checkpoint explicitly and restart to use it. B0 uses fixed 0.55 scores. Compare 0.50 and 0.80 on an unreviewed receipt. Arithmetic and required-field warnings are independent.
+
+The images in docs/ui_mockups are local Streamlit captures using EasyOCR and B0. Replace them after deployment if the configured model changes. DocBank pages can test PDF rendering and OCR. The extraction schema expects receipts.

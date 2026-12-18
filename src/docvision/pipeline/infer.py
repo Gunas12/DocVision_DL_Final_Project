@@ -69,10 +69,25 @@ def _model_dir(family: str | None) -> str | None:
         os.environ.get(f"DOCVISION_MODEL_DIR_{family.upper()}") if family else None
     )
     model_dir = family_path or os.environ.get("DOCVISION_MODEL_DIR")
-    if model_dir and not Path(model_dir).is_dir():
-        _LOGGER.warning("No checkpoint at %s; using the B0 rules.", model_dir)
+    if not model_dir and family == "lilt":
+        model_dir = "checkpoints/lilt"
+    if not model_dir:
         return None
-    return model_dir
+    path = Path(model_dir)
+    if not all((path / name).is_file() for name in ("config.yaml", "labels.json", "config.json")):
+        return None
+    if not any(path.glob("*.safetensors")) and not (path / "pytorch_model.bin").is_file():
+        return None
+    import yaml
+
+    try:
+        config = yaml.safe_load((path / "config.yaml").read_text(encoding="utf-8"))
+        if family and config["model"]["name"] != family:
+            return None
+    except (OSError, KeyError, TypeError, yaml.YAMLError):
+        _LOGGER.warning("Invalid checkpoint config at %s", path)
+        return None
+    return str(path)
 
 
 def _relation_head_path() -> str | None:

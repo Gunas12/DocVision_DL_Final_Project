@@ -8,7 +8,9 @@ import json
 import os
 import sys
 import time
+from importlib.util import find_spec
 from pathlib import Path
+from shutil import which
 from typing import Any
 
 _MODEL_OPTIONS = ("LiLT", "LayoutLMv3-base", "XLM-R")
@@ -39,6 +41,7 @@ if _SOURCE_ROOT not in sys.path:
     sys.path.insert(0, _SOURCE_ROOT)
 
 from docvision.feedback.changes import changed_fields
+from docvision.serve.pdf import render_pages as _pdf_pages
 
 
 def _read_feedback() -> list[dict[str, Any]]:
@@ -185,22 +188,21 @@ def _image_with_boxes(image_bytes: bytes, document: dict[str, Any], threshold: f
     return image
 
 
-def _pdf_pages(contents: bytes) -> list[bytes]:
-    try:
-        from pdf2image import convert_from_bytes
-    except ImportError as exc:
-        raise RuntimeError(
-            "PDF upload requires pdf2image and the Poppler utilities."
-        ) from exc
-    pages = convert_from_bytes(contents)
-    image_pages = []
-    for page in pages:
-        from io import BytesIO
+def _refresh_queue(queue, threshold, rules):
+    from docvision.validation.rules import validate
 
-        buffer = BytesIO()
-        page.save(buffer, format="PNG")
-        image_pages.append(buffer.getvalue())
-    return image_pages
+    for item in queue:
+        if item["status"] in ("Approved", "Skipped", "Corrected"):
+            continue
+        result = validate(item["result"], threshold, rules)
+        item["result"] = result
+        item["status"] = "Needs review" if result["needs_review"] else "Auto-approved"
+
+
+def _training_checkpoint():
+    from docvision.pipeline.infer import _model_dir
+
+    return _model_dir("lilt")
 
 
 def _correction_document(document: dict[str, Any]) -> dict[str, Any]:
@@ -293,7 +295,9 @@ def _upload_screen(
         type=["jpg", "jpeg", "png", "pdf"],
         accept_multiple_files=True,
     )
-    st.caption("Supported: JPG, PNG, and PDF. Multi-page PDFs are queued page by page.")
+    st.caption(
+        "JPG, PNG or unlocked PDF (up to 20 pages). Each page is processed separately."
+    )
     if uploads and st.button("Process uploads", type="primary"):
         from docvision.pipeline.infer import infer
 
@@ -319,10 +323,9 @@ def _upload_screen(
                     )
                     latency = time.perf_counter() - started
                     result["image_hash"] = hashlib.sha256(page).hexdigest()
-                    confidence = _minimum_confidence(result)
                     status = (
                         "Needs review"
-                        if result.get("needs_review") or confidence < threshold
+                        if result.get("needs_review")
                         else "Auto-approved"
                     )
                     queue.append(
@@ -338,10 +341,10 @@ def _upload_screen(
                             "status": status,
                         }
                     )
-            except (OSError, RuntimeError, ValueError) as exc:
+            except (OSError, RuntimeError, ValueError, ImportError) as exc:
                 st.error(f"Could not process {upload.name}: {exc}")
             progress.progress((file_index + 1) / len(uploads))
-        st.rerun()
+        progress.empty()
 
     queue = st.session_state["queue"]
     st.subheader("Processing queue")
@@ -384,7 +387,12 @@ def _review_screen(st: Any, threshold: float) -> None:
         format_func=lambda index: queue[index]["name"],
     )
     item = queue[selected]
-    result = item["result"]
+    result = item.get("saved", item["result"])
+    st.caption(item["status"] + " · " + _model_caption(result["model"]))
+    if "saved" in item:
+        st.caption(
+            "Saved values are shown. Boxes, scores and warnings refer to the original prediction."
+        )
     left, right = st.columns([1.05, 0.95], gap="large")
     with left:
         st.image(
@@ -437,7 +445,7 @@ def _review_screen(st: Any, threshold: float) -> None:
                 + "\n".join(f"- {message}" for message in messages)
             )
         feedback_count = len(_read_feedback())
-        st.caption(f"Corrections stored: {feedback_count} / 50 for next retrain")
+        st.caption(f"Corrections stored: {feedback_count}")
         action_columns = st.columns(3)
         with action_columns[0]:
             approve = st.button("Approve", key=f"approve-{selected}")
@@ -446,7 +454,7 @@ def _review_screen(st: Any, threshold: float) -> None:
         with action_columns[2]:
             skip = st.button("Skip", key=f"skip-{selected}")
         if approve:
-            item["status"] = "Approved"
+            item["status"] = "Corrected" if item.get("corrected_fields") else "Approved"
             st.rerun()
         if skip:
             item["status"] = "Skipped"
@@ -458,10 +466,13 @@ def _review_screen(st: Any, threshold: float) -> None:
             edited["_edits"] = edits
             correction = _correction_document(edited)
             changed = changed_fields(result, correction)
-            item["corrected_fields"] = len(changed)
-            item["status"] = "Corrected" if changed else "Approved"
             if changed:
-                store_correction(result["image_hash"], result, correction)
+                store_correction(result["image_hash"], item["result"], correction)
+                item["saved"] = correction
+            elif "saved" in item:
+                return
+            item["corrected_fields"] = len(changed_fields(item["result"], correction))
+            item["status"] = "Corrected" if item["corrected_fields"] else "Approved"
             st.rerun()
 
 
@@ -515,7 +526,7 @@ def _dashboard(st: Any) -> None:
     corrections = len(feedback)
     st.subheader("Active learning")
     st.progress(min(corrections / 50, 1.0))
-    st.caption(f"{corrections} / 50 corrections collected")
+    st.caption(f"Stored corrections: {corrections} · Suggested target: 50")
     export_column, retrain_column = st.columns(2)
     with export_column:
         if feedback:
@@ -530,15 +541,45 @@ def _dashboard(st: Any) -> None:
         else:
             st.button("Export corrections", disabled=True)
     with retrain_column:
-        train_now = st.checkbox(
-            "Run short CPU fine-tune when a checkpoint is configured",
-            value=False,
-        )
-        if st.button("Retrain model", type="primary"):
-            from docvision.feedback.finetune import finetune
+        from docvision.feedback.finetune import finetune
 
-            outcome = finetune(dry_run=not train_now)
-            st.json(outcome)
+        checkpoint = _training_checkpoint()
+        if not checkpoint:
+            st.info(
+                "Preview only. Add a trained LiLT checkpoint to checkpoints/lilt or set DOCVISION_MODEL_DIR_LILT and restart."
+            )
+        aligned = 0
+        if feedback:
+            try:
+                preview = finetune(
+                    feedback_path=_FEEDBACK_PATH,
+                    checkpoint_dir=checkpoint,
+                    dry_run=True,
+                )
+                aligned = preview["trainable_examples"]
+                st.write(
+                    f"Aligned examples: {aligned} / {corrections}. At least two are required."
+                )
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                st.error(f"Could not align corrections: {exc}")
+        if st.button(
+            "Fine-tune LiLT on CPU",
+            type="primary",
+            disabled=not checkpoint or aligned < 2,
+        ):
+            try:
+                with st.spinner("Training LiLT..."):
+                    outcome = finetune(
+                        feedback_path=_FEEDBACK_PATH,
+                        checkpoint_dir=checkpoint,
+                        dry_run=False,
+                    )
+                if outcome["status"] == "preview":
+                    st.warning(outcome["reason"])
+                else:
+                    st.json(outcome)
+            except (OSError, ValueError, RuntimeError, KeyError, ImportError) as exc:
+                st.error(f"Training failed: {exc}")
 
 
 def main() -> None:
@@ -561,42 +602,69 @@ def main() -> None:
 
     st.sidebar.title("DocVision")
     page = st.sidebar.radio("Screen", ("Upload & Queue", "Review", "Dashboard"))
+
+    available = [
+        label
+        for label in _MODEL_OPTIONS
+        if get_model_info(_MODEL_KEYS[label])["type"] == "configured"
+    ]
+    default = _MODEL_OPTIONS[_default_model_index()]
+    choices = available or ["B0 rules"]
     model_label = st.sidebar.selectbox(
-        "Model", _MODEL_OPTIONS, index=_default_model_index()
+        "Model",
+        choices,
+        index=choices.index(default) if default in choices else 0,
+        disabled=not available,
     )
-    ocr_backend = st.sidebar.selectbox(
-        "OCR engine", ("auto", "easyocr", "paddleocr", "tesseract")
-    )
+    model_key = _MODEL_KEYS.get(model_label, "lilt")
+    engines = ["auto"]
+    for engine in ("easyocr", "paddleocr"):
+        if find_spec(engine) and (engine != "paddleocr" or find_spec("paddle")):
+            engines.append(engine)
+    if find_spec("pytesseract") and which("tesseract"):
+        engines.append("tesseract")
+    ocr_backend = st.sidebar.selectbox("OCR engine", engines)
+    enabled = st.sidebar.checkbox("Confidence threshold", value=True)
+    try:
+        default_tau = float(os.environ.get("DOCVISION_REVIEW_TAU", "0.8"))
+        if not 0 <= default_tau <= 1:
+            raise ValueError
+    except ValueError:
+        default_tau = 0.8
+        st.sidebar.warning("Invalid DOCVISION_REVIEW_TAU. Using 0.80.")
     threshold = st.sidebar.slider(
         "Review threshold (τ)",
         min_value=0.0,
         max_value=1.0,
-        value=float(os.environ.get("DOCVISION_REVIEW_TAU", "0.8")),
+        value=default_tau,
         step=0.01,
+        disabled=not enabled,
+        help="Higher values flag more fields for review.",
     )
     st.sidebar.subheader("Validation rules")
     rules = {
         "arithmetic": st.sidebar.checkbox("Arithmetic checks", value=True),
         "formats": st.sidebar.checkbox("Amount format checks", value=True),
         "missing_fields": st.sidebar.checkbox("Required fields", value=True),
-        "confidence": st.sidebar.checkbox("Confidence threshold", value=True),
+        "confidence": enabled,
     }
-    st.sidebar.divider()
-    model_info = get_model_info(_MODEL_KEYS[model_label])
-    st.sidebar.caption(f"System health: Ready ({model_info['type']})")
-    st.sidebar.caption(_model_caption(model_info))
-    st.sidebar.caption(f"OCR selection: {ocr_backend}")
-    latencies = [float(item["latency"]) for item in st.session_state["queue"]]
+    if not enabled:
+        threshold = 0.0
     st.sidebar.caption(
-        f"Latency p50: {(_percentile(latencies, 0.50) or 0):.2f}s"
-        if latencies
-        else "Latency: waiting for first document"
+        "Rules update unreviewed pages immediately. Model and OCR changes apply to new uploads."
     )
-
+    _refresh_queue(st.session_state["queue"], threshold, rules)
+    st.sidebar.divider()
+    model_info = get_model_info(model_key)
+    st.sidebar.caption(_model_caption(model_info))
+    if model_info["type"] == "fallback":
+        st.sidebar.caption(
+            "B0 assigns 0.55 to detected fields. Try 0.50 vs 0.80. This is a fixed score, not OCR accuracy."
+        )
     if page == "Upload & Queue":
         _upload_screen(
             st,
-            _MODEL_KEYS[model_label],
+            model_key,
             ocr_backend,
             threshold,
             rules,
@@ -605,6 +673,13 @@ def main() -> None:
         _review_screen(st, threshold)
     else:
         _dashboard(st)
+
+    latencies = [float(item["latency"]) for item in st.session_state["queue"]]
+    st.sidebar.caption(
+        f"Latency p50: {(_percentile(latencies, 0.50) or 0):.2f}s"
+        if latencies
+        else "Latency: waiting for first document"
+    )
 
 
 if __name__ == "__main__":
