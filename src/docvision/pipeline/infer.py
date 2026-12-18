@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import inspect
+import logging
 import os
 import re
 from collections.abc import Callable, Sequence
@@ -20,6 +21,7 @@ from docvision.data.schema import (
 from docvision.ocr.engine import ImageSource, OCREngine, load_image
 from docvision.postprocess.decode import parse_amount
 
+_LOGGER = logging.getLogger(__name__)
 _DEFAULT_OCR = OCREngine(os.environ.get("DOCVISION_OCR_BACKEND", "auto"))
 _LOADED_TAGGERS: dict[tuple[str, str], Any] = {}
 
@@ -62,11 +64,15 @@ def _model_family(model_name: str | None) -> str | None:
 
 
 def _model_dir(family: str | None) -> str | None:
-    """Return the configured checkpoint folder of a model family."""
+    """Return the configured checkpoint folder of a model family, if it exists."""
     family_path = (
         os.environ.get(f"DOCVISION_MODEL_DIR_{family.upper()}") if family else None
     )
-    return family_path or os.environ.get("DOCVISION_MODEL_DIR")
+    model_dir = family_path or os.environ.get("DOCVISION_MODEL_DIR")
+    if model_dir and not Path(model_dir).is_dir():
+        _LOGGER.warning("No checkpoint at %s; using the B0 rules.", model_dir)
+        return None
+    return model_dir
 
 
 def _configured_predictor(model_name: str | None = None) -> Callable[..., Any] | None:
