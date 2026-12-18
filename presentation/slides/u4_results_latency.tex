@@ -1,13 +1,32 @@
-% Owner: user#4 - you write your own slides.
-\begin{frame}{S9 Main results}
-  % TODO: figure-driven, at most 30 words
+\begin{frame}{S9 Which model extracts receipt fields best?}
+\centering
+\begin{tikzpicture}[x=.077cm,y=.69cm,font=\small]
+\foreach \name/\v/\y in {B0 rules/60.53/4,B1 BiLSTM-CRF/91.47/3,B2 XLM-R/96.39/2,M1 LayoutLMv3/97.18/1,M2 LiLT/97.31/0}{
+  \node[anchor=east] at (0,\y) {\name};
+  \fill[teal!75!black] (0,\y-.22) rectangle (\v,\y+.22);
+  \node[anchor=west] at (\v,\y) {\v};}
+\draw[gray] (0,-.48)--(100,-.48);
+\foreach \v in {0,50,100}{\node[below] at (\v,-.48) {\v};}
+\end{tikzpicture}
+
+Validation field F1 (\%). LayoutLMv3 led document exact match at 82.33\%.
 \end{frame}
 
-\begin{frame}{S10 Ablation and robustness}
-  % TODO: figure-driven, at most 30 words
+\begin{frame}{S10 How well do baselines tolerate OCR noise?}
+\centering
+\includegraphics[width=.88\linewidth,height=.68\textheight,keepaspectratio]{../runs/baseline_robustness.png}
+
+\small Same 100 validation receipts. Scores use the word labels surviving each simulated perturbation. M1 ablations await GPU results.
 \end{frame}
 
-\begin{frame}{S13 Latency and deployment}
-  % TODO: figure-driven, at most 30 words
-\end{frame}
+\begin{frame}{S13 How fast is field tagging on CPU?}
+\centering
+\begin{tabular}{lrrr}
+ & Median (ms) & 95th percentile (ms) & Peak memory (MiB) \\ \hline
+B0 rules & 0.046 & 0.117 & 18.2 \\
+B1 BiLSTM-CRF & 0.611 & 1.229 & 213.3
+\end{tabular}
 
+\bigskip
+500 warm calls per model. Timing starts after OCR and ends when word tags are ready.
+\end{frame}

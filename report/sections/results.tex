@@ -1,2 +1,21 @@
-% Owner: user#4 - Results
-% Write only your own section. Keep claims backed by a table or figure.
+\section{Results}
+\begin{table}[t]
+\caption{CORD validation results (percent). Exact match requires every word tag in a receipt to match.}
+\label{tab:u4-fields}\centering
+\begin{tabular}{lrr}\toprule
+Model & Field F1 & Exact match \\ \midrule
+B0 rules & 60.53 & 2.00 \\
+B1 BiLSTM-CRF & $91.47\pm1.33$ & $65.00\pm0.00$ \\
+B2 XLM-R & $96.39\pm0.33$ & $79.00\pm1.73$ \\
+M1 LayoutLMv3 & $97.18\pm0.36$ & $82.33\pm1.53$ \\
+M2 LiLT & $97.31\pm0.04$ & $79.67\pm2.08$ \\ \bottomrule
+\end{tabular}
+\end{table}
+
+B0 placed 664 correct entities among 1,261 predictions for 933 reference entities. B1 raised mean field F1 by 30.94 percentage points. The highest two field scores were close: LiLT led LayoutLMv3 by 0.13 points, while LayoutLMv3 produced more fully correct tag sequences (Table~\ref{tab:u4-fields}). The two metrics answer different questions because field F1 gives credit for correct entities on partially correct receipts.
+
+Under low, medium, and high simulated OCR noise, B0 field F1 fell to 52.02, 35.06, and 18.04 percent; B1 reached 78.70, 60.13, and 46.11 percent. Even B1 lost nearly half its clean score under high noise. The comparison uses the same perturbations within each severity. Isolating the contribution of layout, images, and frozen encoder layers requires the separate M1 ablation runs.
+
+Warm CPU median and 95th-percentile tagging latency were 0.046 and 0.117 ms for B0 and 0.611 and 1.229 ms for B1 (seed 13, one PyTorch thread). Peak process memory was 18.2 and 213.3 MiB respectively. These intervals exclude OCR, model loading, relation extraction, and the review interface.
+
+For structure, validation link F1 was \RowRelationF\% with row grouping and \HeadRelationF\% with a learned head. Routing counts describe which receipts a reviewer would see. Measuring the number of edits requires paired field-level comparisons across the three review stages. Official test, model ablation, and paired review-effort results were unavailable for this report revision.
