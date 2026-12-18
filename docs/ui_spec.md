@@ -68,7 +68,7 @@ these documents only. The report must call the corrections simulated.
 ## Live demo scenario
 
 1. Start the API if desired and launch the Streamlit app. Select the model and OCR backend available on the demo machine.
-2. Upload a receipt image and a multi-page PDF, keep threshold tau at 0.80, and process the queue.
+2. Upload `docs/demo/synthetic_receipt.png` (its items do not sum to the subtotal) and a multi-page PDF, keep threshold tau at 0.80, and process the queue.
 3. Open a flagged receipt, inspect colored boxes and confidence values, correct an item name or total, then select `Save corrections`.
 4. Approve a second document and skip a third to demonstrate the three review outcomes.
 5. Open the dashboard, inspect observed latency and correction counts, export the JSONL records, and click `Retrain model` to show the dry-run summary.
