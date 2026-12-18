@@ -1,0 +1,26 @@
+[
+  {
+    "model": "M2",
+    "tagger_seed": 13,
+    "head_seed": 13,
+    "head": "../checkpoints/relation_head_lilt_seed13.npz",
+    "sha256": "b8dd9f8ca17cdced0ab1ec88c37f086b26747a3a81962bff68ed6620be712631",
+    "review_tau": 0.65
+  },
+  {
+    "model": "M2",
+    "tagger_seed": 13,
+    "head_seed": 42,
+    "head": "../checkpoints/relation_head_lilt_seed42.npz",
+    "sha256": "ff4ad55271c017204a3ddc134f6db9a9ece2607bb6e59cf19f9a14b6df3389a9",
+    "review_tau": 0.8
+  },
+  {
+    "model": "M2",
+    "tagger_seed": 13,
+    "head_seed": 2024,
+    "head": "../checkpoints/relation_head_lilt_seed2024.npz",
+    "sha256": "a36c57777337e6262b6c8ac8c3159388fe34e912e0c1bf2df29d2f3c775f7f48",
+    "review_tau": 0.65
+  }
+]

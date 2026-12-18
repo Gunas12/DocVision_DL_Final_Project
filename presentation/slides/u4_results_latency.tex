@@ -1,22 +1,22 @@
 \begin{frame}{S9 Which model extracts receipt fields best?}
 \centering
 \begin{tikzpicture}[x=.077cm,y=.69cm,font=\small]
-\foreach \name/\v/\y in {B0 rules/60.53/4,B1 BiLSTM-CRF/91.47/3,B2 XLM-R/96.39/2,M1 LayoutLMv3/97.18/1,M2 LiLT/97.31/0}{
+\foreach \name/\v/\y/\spread in {B0 rules/60.53/4/{},B1 BiLSTM-CRF/91.47/3/{\pm1.33},B2 XLM-R/96.39/2/{\pm0.33},M1 LayoutLMv3/97.18/1/{\pm0.36},M2 LiLT/97.31/0/{\pm0.04}}{
   \node[anchor=east] at (0,\y) {\name};
   \fill[teal!75!black] (0,\y-.22) rectangle (\v,\y+.22);
-  \node[anchor=west] at (\v,\y) {\v};}
+  \node[anchor=west] at (\v,\y) {$\v\spread$};}
 \draw[gray] (0,-.48)--(100,-.48);
 \foreach \v in {0,50,100}{\node[below] at (\v,-.48) {\v};}
 \end{tikzpicture}
 
-Validation field F1 (\%).\par\small Simulated edits per holdout receipt: base rows 7.78; learned grouping 6.40; retrained row fallback 6.44.
+Validation field F1 (\%, mean $\pm$ sample SD for learned models).\par\small Simulated edits per holdout receipt: base rows 7.78; learned grouping 6.40; retrained row fallback 6.44.
 \end{frame}
 
 \begin{frame}{S10 How well do baselines tolerate OCR noise?}
 \centering
 \includegraphics[width=.88\linewidth,height=.68\textheight,keepaspectratio]{../runs/baseline_robustness.png}
 
-\small 100 validation receipts. M1 seed-13 ablation changes in field F1: no boxes $-0.72$, no image $+0.79$, frozen lower layers $-0.48$ percentage points.
+\small 100 validation receipts. Mean M1 ablation (three seeds) changes in field F1: no boxes $-1.14$, no image $+0.15$, frozen lower layers $-0.69$ percentage points.
 \end{frame}
 
 \begin{frame}{S13 How fast is field tagging on CPU?}
