@@ -19,6 +19,7 @@ x-docvision-env:
   DOCVISION_OCR_BACKEND: easyocr
   DOCVISION_FEEDBACK_PATH: /app/data/feedback/corrections.jsonl
   DOCVISION_FINETUNE_DIR: /app/data/feedback/finetune # retrained weights; checkpoints/ is mounted read-only
+  DOCVISION_REVIEW_TAU: ${DOCVISION_REVIEW_TAU:-0.65} # demo review threshold; default 0.80 in code
 
 x-docvision-volumes: &docvision-volumes
   - ./checkpoints:/app/checkpoints:ro # trained weights are not in Git

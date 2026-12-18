@@ -9,9 +9,9 @@ F1 above the recurrent baseline trained from scratch (0.964 against 0.915). Seco
 alike in text: subtotal, service charge and unit price gain most, while quantities and item prices do not.
 Third, the page image brings no measurable gain over text and layout on this data, so the smaller layout-only model
 is the better choice for the product; it is also faster and carries a permissive licence. Beyond the tagger, a learned
-link classifier improved line-item linking from 88.3\% to 90.2\% and reduced the erroneous validation receipts from 28
-to 23, but its flags are slightly less precise than those of the heuristic, so the two should be compared on
-the final system rather than on linking alone. On the held-out test, LayoutLMv3 led LiLT by 0.48 points in mean entity F1. Both beat the text-only model across all three seeds.
+link classifier improved line-item linking from 88.7\% to 91.7\% and reduced the erroneous validation receipts from 30
+to 26, but its flags are slightly less precise than those of the heuristic, so the two should be compared on
+the final system rather than on linking alone.
 
 The results have limits that affect how far they can be trusted. The validation split holds only 100 receipts and 933
 entities, so one entity moves the overall F1 by about 0.1 points and differences between the two layout models lie
@@ -20,7 +20,8 @@ order of models that are close. A controlled ablation inside LayoutLMv3 isolates
 while removing the image changes it by +0.15 points, within the seed spread; freezing the lower layers costs 0.69 points.
 All models were trained on the clean ground-truth text of CORD, whereas the demo uses a real OCR engine. Simulated noise
 lowers the F1 of LiLT from 0.973 to 0.917, 0.819 and 0.660 at low, medium and high levels, and that of the recurrent
-baseline from 0.915 to 0.787, 0.601 and 0.461. On those same perturbations, LiLT led the text-only transformer by 3.49, 5.49 and 4.97 points. Real OCR accuracy was not measured end to end.
+baseline from 0.915 to 0.787, 0.601 and 0.461; the text-only transformer falls from 0.964 to 0.882, 0.764 and 0.611,
+so LiLT leads it by 3.49, 5.49 and 4.97 points at the three noise levels. Real OCR accuracy was not measured end to end.
 Finally, the central product claim, that validation and correction lower the manual effort per document, is supported
 only by a simulated correction loop: learned linking and rules reduced the edits per receipt from 7.78 to 6.40, while
 retraining on corrections gave no further gain in the deployed setting (6.44). We did not measure the reduction with real reviewers.
