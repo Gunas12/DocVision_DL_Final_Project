@@ -68,6 +68,10 @@ def _quad_box(quad: object) -> tuple[float, float, float, float]:
     )
 
 
+# A word, or an amount whose separator OCR surrounded with spaces ("52 . 000").
+_WORD = re.compile(r"\S*\d(?:\s?[.,]\s?\d{3})+(?!\d)|\S+")
+
+
 def _split_segment(
     text: str, box: tuple[float, float, float, float]
 ) -> list[tuple[str, tuple[float, float, float, float]]]:
@@ -77,10 +81,10 @@ def _split_segment(
     scale = (x2 - x1) / max(1, len(text))
     return [
         (
-            match.group(),
+            re.sub(r"\s", "", match.group()),
             (x1 + match.start() * scale, y1, x1 + match.end() * scale, y2),
         )
-        for match in re.finditer(r"\S+", text)
+        for match in _WORD.finditer(text)
     ]
 
 

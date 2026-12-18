@@ -36,3 +36,18 @@ def test_words_follow_rows_even_when_boxes_are_slightly_tilted(monkeypatch):
     )
 
     assert words == ["Tea", "6.000", "Cake", "4.000"]
+
+
+@pytest.mark.parametrize(
+    ("segment", "expected"),
+    [
+        ("52 . 000", ["52.000"]),
+        ("Rp 1 . 250 . 000", ["Rp", "1.250.000"]),
+        ("2 x 15.000", ["2", "x", "15.000"]),
+        ("No. 12, Baku", ["No.", "12,", "Baku"]),
+    ],
+)
+def test_amounts_split_by_ocr_are_kept_together(monkeypatch, segment, expected):
+    words, _ = _extract(monkeypatch, [(segment, (0, 0, 500, 20))])
+
+    assert words == expected
