@@ -48,6 +48,23 @@ class ReviewTests(unittest.TestCase):
             [("arithmetic", "TOTAL")],
         )
 
+    def test_no_subtotal_check_needs_every_operand(self):
+        unreadable_price = receipt()
+        del unreadable_price["subtotal"]
+        unreadable_price["menu"][1]["price"] = field(None)
+        unreadable_subtotal = receipt()
+        unreadable_subtotal["subtotal"] = field(None)
+        for doc in (unreadable_price, unreadable_subtotal):
+            doc["total"] = field(99)
+            kinds = {f["kind"] for f in validate(doc)["review_flags"]}
+            self.assertEqual(kinds, {"format"})
+
+    def test_no_subtotal_check_applies_discount_and_service(self):
+        doc = receipt()
+        del doc["subtotal"]
+        doc.update(service=field(2), discount=field(-3), total=field(10))
+        self.assertFalse(validate(doc)["needs_review"])
+
     def test_bad_operand_and_missing(self):
         doc = receipt()
         doc["tax"] = field(None)
