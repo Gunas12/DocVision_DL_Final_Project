@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import importlib.util
 import json
 import os
 import sys
@@ -12,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-_MODEL_OPTIONS = ("LayoutLMv3-base", "LiLT", "XLM-R")
+_MODEL_OPTIONS = ("LiLT", "LayoutLMv3-base", "XLM-R")
 _MODEL_KEYS = {
     "LayoutLMv3-base": "layoutlmv3",
     "LiLT": "lilt",
@@ -32,9 +31,14 @@ _FIELD_COLORS = {
 _FEEDBACK_PATH = Path(
     os.environ.get("DOCVISION_FEEDBACK_PATH", "data/feedback/corrections.jsonl")
 )
+_EFFORT_PATH = Path(
+    os.environ.get("DOCVISION_REVIEW_EFFORT_PATH", "runs/review_effort.json")
+)
 _SOURCE_ROOT = str(Path(__file__).resolve().parents[2])
 if _SOURCE_ROOT not in sys.path:
     sys.path.insert(0, _SOURCE_ROOT)
+
+from docvision.feedback.changes import changed_fields
 
 
 def _read_feedback() -> list[dict[str, Any]]:
@@ -54,6 +58,14 @@ def _read_feedback() -> list[dict[str, Any]]:
             if isinstance(record, dict):
                 records.append(record)
     return records
+
+
+def _review_effort_stages(path: Path = _EFFORT_PATH) -> dict[str, float]:
+    """Read ``{"stages": [{"name": ..., "corrections_per_document": ...}]}``."""
+    if not path.is_file():
+        return {}
+    stages = json.loads(path.read_text(encoding="utf-8"))["stages"]
+    return {stage["name"]: float(stage["corrections_per_document"]) for stage in stages}
 
 
 def _field_text(field: Any) -> str:
@@ -102,40 +114,31 @@ def _corrected_field_counts(
         correction = record.get("correction", {})
         if not isinstance(prediction, dict) or not isinstance(correction, dict):
             continue
-        for key in (
-            "menu",
-            "subtotal",
-            "tax",
-            "service",
-            "discount",
-            "total",
-        ):
-            before, after = prediction.get(key), correction.get(key)
-            if key == "menu":
-                if not isinstance(before, list) or not isinstance(after, list):
-                    continue
-                pairs = zip(before, after)
-                for old_item, new_item in pairs:
-                    if not isinstance(old_item, dict) or not isinstance(new_item, dict):
-                        continue
-                    for field_name in ("name", "qty", "unit_price", "price"):
-                        if _field_text(old_item.get(field_name)) != _field_text(
-                            new_item.get(field_name)
-                        ):
-                            label = field_name.replace("_", " ").title()
-                            counts[label] = counts.get(label, 0) + 1
-            elif _field_text(before) != _field_text(after):
-                label = key.title()
-                counts[label] = counts.get(label, 0) + 1
+        for path in changed_fields(prediction, correction):
+            label = path.rpartition(".")[2].replace("_", " ").title()
+            counts[label] = counts.get(label, 0) + 1
     return counts
 
 
+def _corrections_per_document(queue: list[dict[str, Any]]) -> float | None:
+    """Average number of corrected fields over the documents a reviewer has finished."""
+    finished = [
+        item
+        for item in queue
+        if item["status"] in ("Approved", "Auto-approved", "Corrected")
+    ]
+    if not finished:
+        return None
+    return sum(item.get("corrected_fields", 0) for item in finished) / len(finished)
+
+
 def _document_box_entries(document: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """List (field path, value); paths match the ``field`` of a review flag."""
     entries = []
-    for item in document.get("menu", []):
+    for index, item in enumerate(document.get("menu", [])):
         if isinstance(item, dict):
             entries.extend(
-                (key, value)
+                (f"menu[{index}].{key}", value)
                 for key, value in item.items()
                 if isinstance(value, dict) and value.get("box")
             )
@@ -146,6 +149,21 @@ def _document_box_entries(document: dict[str, Any]) -> list[tuple[str, dict[str,
     return entries
 
 
+def _box_color(
+    path: str, value: dict[str, Any], flags: list[dict[str, Any]], threshold: float
+) -> str:
+    kinds = {
+        flag.get("kind")
+        for flag in flags
+        if flag.get("field", "").casefold() == path.casefold()
+    }
+    if kinds & {"arithmetic", "format"}:
+        return "#dc2626"
+    if "low_confidence" in kinds or float(value.get("confidence", 0.0)) < threshold:
+        return "#facc15"
+    return _FIELD_COLORS.get(path.rpartition(".")[2], "#2563eb")
+
+
 def _image_with_boxes(image_bytes: bytes, document: dict[str, Any], threshold: float):
     from PIL import ImageDraw
 
@@ -154,7 +172,7 @@ def _image_with_boxes(image_bytes: bytes, document: dict[str, Any], threshold: f
     image = load_image(image_bytes)
     draw = ImageDraw.Draw(image)
     flags = document.get("review_flags", [])
-    for field_name, value in _document_box_entries(document):
+    for path, value in _document_box_entries(document):
         x1, y1, x2, y2 = value["box"]
         bounds = (
             round(x1 * image.width / 1000),
@@ -162,22 +180,7 @@ def _image_with_boxes(image_bytes: bytes, document: dict[str, Any], threshold: f
             round(x2 * image.width / 1000),
             round(y2 * image.height / 1000),
         )
-        kind = next(
-            (
-                flag.get("kind")
-                for flag in flags
-                if flag.get("field", "").casefold().endswith(field_name.casefold())
-            ),
-            None,
-        )
-        confidence = float(value.get("confidence", 0.0))
-        color = (
-            "#dc2626"
-            if kind in ("arithmetic", "format")
-            else "#facc15"
-            if kind == "low_confidence" or confidence < threshold
-            else _FIELD_COLORS.get(field_name, "#2563eb")
-        )
+        color = _box_color(path, value, flags, threshold)
         draw.rectangle(bounds, outline=color, width=3)
     return image
 
@@ -253,6 +256,34 @@ def _confidence_chip(st: Any, value: dict[str, Any], threshold: float) -> None:
     )
 
 
+def _default_model_index() -> int:
+    """Preselect the family named by DOCVISION_MODEL_NAME, else LiLT."""
+    name = os.environ.get("DOCVISION_MODEL_NAME", "lilt").casefold()
+    for index, option in enumerate(_MODEL_OPTIONS):
+        if name in (option.casefold(), _MODEL_KEYS[option]):
+            return index
+    return 0
+
+
+def _model_caption(model_info: dict[str, Any]) -> str:
+    if model_info["type"] == "fallback":
+        return "Model: B0 rules (no checkpoint configured)"
+    return f"Model: {model_info['name']}"
+
+
+def _build_ocr_engine(backend: str):
+    from docvision.ocr.engine import OCREngine
+
+    return OCREngine(backend)
+
+
+def _ocr_engine(st: Any, backend: str):
+    """Load each OCR backend once per server process instead of once per page."""
+    return st.cache_resource(show_spinner="Loading the OCR engine")(_build_ocr_engine)(
+        backend
+    )
+
+
 def _upload_screen(
     st: Any, model_name: str, ocr_backend: str, threshold: float, rules: dict[str, bool]
 ) -> None:
@@ -264,9 +295,9 @@ def _upload_screen(
     )
     st.caption("Supported: JPG, PNG, and PDF. Multi-page PDFs are queued page by page.")
     if uploads and st.button("Process uploads", type="primary"):
-        from docvision.ocr.engine import OCREngine
         from docvision.pipeline.infer import infer
 
+        ocr_engine = _ocr_engine(st, ocr_backend)
         progress = st.progress(0)
         queue = st.session_state["queue"]
         for file_index, upload in enumerate(uploads):
@@ -281,7 +312,7 @@ def _upload_screen(
                     started = time.perf_counter()
                     result = infer(
                         page,
-                        ocr_engine=OCREngine(ocr_backend),
+                        ocr_engine=ocr_engine,
                         model_name=model_name,
                         confidence_threshold=threshold,
                         validation_options=rules,
@@ -426,13 +457,11 @@ def _review_screen(st: Any, threshold: float) -> None:
             edited = copy.deepcopy(result)
             edited["_edits"] = edits
             correction = _correction_document(edited)
-            store_correction(
-                result["image_hash"],
-                result,
-                correction,
-            )
-            item["status"] = "Corrected"
-            st.success("Corrections saved.")
+            changed = changed_fields(result, correction)
+            item["corrected_fields"] = len(changed)
+            item["status"] = "Corrected" if changed else "Approved"
+            if changed:
+                store_correction(result["image_hash"], result, correction)
             st.rerun()
 
 
@@ -443,10 +472,14 @@ def _dashboard(st: Any) -> None:
     processed = len(queue)
     auto_approved = sum(item["status"] == "Auto-approved" for item in queue)
     latencies = [float(item["latency"]) for item in queue]
-    corrections_per_document = len(feedback) / processed if processed else 0.0
+    effort = _corrections_per_document(queue)
     kpis = st.columns(5)
     kpis[0].metric("Documents processed", processed)
-    kpis[1].metric("Avg. corrections / doc", f"{corrections_per_document:.2f}")
+    kpis[1].metric(
+        "Corrections / doc",
+        "—" if effort is None else f"{effort:.2f}",
+        help="Corrected fields per reviewed document in this session",
+    )
     kpis[2].metric(
         "Auto-approved %",
         f"{100 * auto_approved / processed:.1f}%" if processed else "—",
@@ -463,16 +496,13 @@ def _dashboard(st: Any) -> None:
     left, right = st.columns(2)
     with left:
         st.subheader("Review effort comparison")
-        module_name = "docvision.evaluation.review_effort"
-        if importlib.util.find_spec(module_name):
-            st.info(
-                "Evaluation module is available; connect its reported review-effort "
-                "metrics here before presenting measured comparisons."
-            )
+        stages = _review_effort_stages()
+        if stages:
+            st.bar_chart(stages, horizontal=True, sort=False)
+            st.caption("Corrections per document on the held-out validation receipts.")
         else:
             st.info(
-                "Review-effort measurements are not available in this checkout "
-                "(user#4 evaluation module is not present). No comparison is fabricated."
+                f"No measured comparison yet. It appears here once {_EFFORT_PATH} exists."
             )
     with right:
         st.subheader("Most corrected fields")
@@ -531,12 +561,18 @@ def main() -> None:
 
     st.sidebar.title("DocVision")
     page = st.sidebar.radio("Screen", ("Upload & Queue", "Review", "Dashboard"))
-    model_label = st.sidebar.selectbox("Model", _MODEL_OPTIONS)
+    model_label = st.sidebar.selectbox(
+        "Model", _MODEL_OPTIONS, index=_default_model_index()
+    )
     ocr_backend = st.sidebar.selectbox(
         "OCR engine", ("auto", "easyocr", "paddleocr", "tesseract")
     )
     threshold = st.sidebar.slider(
-        "Review threshold (τ)", min_value=0.0, max_value=1.0, value=0.80, step=0.01
+        "Review threshold (τ)",
+        min_value=0.0,
+        max_value=1.0,
+        value=float(os.environ.get("DOCVISION_REVIEW_TAU", "0.8")),
+        step=0.01,
     )
     st.sidebar.subheader("Validation rules")
     rules = {
@@ -548,7 +584,7 @@ def main() -> None:
     st.sidebar.divider()
     model_info = get_model_info(_MODEL_KEYS[model_label])
     st.sidebar.caption(f"System health: Ready ({model_info['type']})")
-    st.sidebar.caption(f"Model: {model_info['name']}")
+    st.sidebar.caption(_model_caption(model_info))
     st.sidebar.caption(f"OCR selection: {ocr_backend}")
     latencies = [float(item["latency"]) for item in st.session_state["queue"]]
     st.sidebar.caption(
