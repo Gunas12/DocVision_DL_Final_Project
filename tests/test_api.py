@@ -84,6 +84,16 @@ def test_correct_persists_feedback_record(monkeypatch, tmp_path):
     assert record["timestamp"]
 
 
+def test_fallback_structure_reads_thousands_separators():
+    infer = importlib.import_module("docvision.pipeline.infer")
+
+    document = infer._fallback_structure(
+        ["15.000"], [[0, 0, 10, 10]], ["B-TOTAL"], [0.9]
+    )
+
+    assert document.total.value == 15000
+
+
 def test_infer_accepts_selected_model_and_validation_options():
     infer = importlib.import_module("docvision.pipeline.infer")
 

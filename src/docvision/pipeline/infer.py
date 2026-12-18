@@ -18,6 +18,7 @@ from docvision.data.schema import (
     LineItem,
 )
 from docvision.ocr.engine import ImageSource, OCREngine, load_image
+from docvision.postprocess.decode import parse_amount
 
 _DEFAULT_OCR = OCREngine(os.environ.get("DOCVISION_OCR_BACKEND", "auto"))
 _LOADED_TAGGERS: dict[tuple[str, str], Any] = {}
@@ -193,7 +194,7 @@ def _span_field(
     selected_boxes = [boxes[index] for index in indices]
     return ExtractedField(
         text=" ".join(words[index] for index in indices),
-        value=_parse_number(" ".join(words[index] for index in indices)),
+        value=parse_amount(" ".join(words[index] for index in indices)),
         confidence=sum(confidences[index] for index in indices) / len(indices),
         box=[
             min(box[0] for box in selected_boxes),
@@ -203,16 +204,6 @@ def _span_field(
         ],
         token_indices=indices,
     )
-
-
-def _parse_number(text: str) -> float | None:
-    cleaned = text.strip().replace(",", "").replace("$", "").replace(" ", "")
-    if cleaned.startswith("(") and cleaned.endswith(")"):
-        cleaned = f"-{cleaned[1:-1]}"
-    try:
-        return float(cleaned)
-    except ValueError:
-        return None
 
 
 def _fallback_structure(
