@@ -30,6 +30,22 @@ def parse_amount(text):
     return value if math.isfinite(value) else None
 
 
+def parse_quantity(text):
+    """Read a count with an optional multiplier sign: ``2``, ``2x``, ``x2``, ``2 X``."""
+    s = re.sub(r"^[x\u00d7]\s*|\s*[x\u00d7]$", "", text.strip(), flags=re.IGNORECASE)
+    return parse_amount(s)
+
+
+def _parse_value(kind, text):
+    if kind == "ITEM_NAME":
+        return None
+    if kind == "QTY":
+        return parse_quantity(text)
+    if kind == "UNIT_PRICE":
+        text = re.sub(r"^[@x\u00d7]\s*", "", text.strip(), flags=re.IGNORECASE)
+    return parse_amount(text)
+
+
 @dataclass
 class Span:
     kind: str
@@ -67,7 +83,7 @@ def decode(words, boxes, labels, probs):
         box = [
             op(boxes[i][k] for i in ids) for k, op in enumerate((min, min, max, max))
         ]
-        value = parse_amount(text) if kind != "ITEM_NAME" else None
+        value = _parse_value(kind, text)
         spans.append(
             Span(
                 kind, ExtractedField(text, value, min(probs[i] for i in ids), box, ids)

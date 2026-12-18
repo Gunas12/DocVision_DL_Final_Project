@@ -3,8 +3,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from docvision.models.rule_baseline import predict
-from docvision.postprocess.decode import decode, parse_amount, structure
+from docvision.postprocess.decode import (
+    decode,
+    parse_amount,
+    parse_quantity,
+    structure,
+)
 from docvision.postprocess.grouping import group_items
+from docvision.validation.rules import validate
 
 
 class DecodeTests(unittest.TestCase):
@@ -47,6 +53,30 @@ class DecodeTests(unittest.TestCase):
         self.assertEqual(sorted(map(len, group_items(spans))), [1, 2])
         with self.assertRaises(ValueError):
             decode([], [], ["O"], [])
+
+    def test_quantity_multiplier_signs(self):
+        for text in ("2", "2x", "x2", "2 X", "X 2", "2\u00d7"):
+            with self.subTest(text=text):
+                self.assertEqual(parse_quantity(text), 2)
+        for text in ("", "x", "xx2", "2xl", "box"):
+            with self.subTest(text=text):
+                self.assertIsNone(parse_quantity(text))
+
+    def test_quantity_span_with_multiplier_raises_no_format_flag(self):
+        words = ["Tea", "2x", "3.000", "6.000", "6.000"]
+        boxes = [[i * 100, 0, i * 100 + 50, 10] for i in range(4)] + [[300, 90, 350, 99]]
+        labels = ["B-ITEM_NAME", "B-QTY", "B-UNIT_PRICE", "B-PRICE", "B-TOTAL"]
+        document = structure(words, boxes, labels, [0.99] * 5)
+        self.assertEqual(document.menu[0].qty.value, 2)
+        self.assertEqual(validate(document.to_dict())["review_flags"], [])
+
+    def test_unit_price_markers(self):
+        box = [[0, 0, 10, 10]]
+        for text in ("@15.000", "@ 15,000", "x 15.000", "15.000"):
+            with self.subTest(text=text):
+                span = decode([text], box, ["B-UNIT_PRICE"], [1])[0]
+                self.assertEqual(span.field.value, 15000)
+        self.assertIsNone(decode(["@15.000"], box, ["B-TOTAL"], [1])[0].field.value)
 
     def test_baseline_and_structure(self):
         words = ["Green", "Tea", "2", "3.00", "6.00", "Total", "6.00"]
