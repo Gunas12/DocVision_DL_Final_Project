@@ -88,9 +88,19 @@ What the numbers do and do not show:
 - All models share one training recipe without per-model tuning. The transformer taggers were trained on one
   RTX 5070 Ti (16 GB) with a peak memory of 2.4 to 5.2 GiB, which fits the 20 GB slice of the course; B1 was trained on CPU.
 
-The test split is used once, from a frozen commit, by `src/docvision/evaluation/evaluate.py --split test`.
+### Official test results
 
-<!-- user#4: after the single test run add the test table here and link runs/test_final.json. -->
+On 100 held-out CORD receipts, each learned model used its three frozen checkpoints (seeds 13, 42 and 2024). Scores are percentages, reported as mean ± sample SD across seeds. The deterministic B0 ran once.
+
+| Model | Entity F1 (%) | Receipt tag exact match (%) |
+|---|---:|---:|
+| B0 rules | 61.49 | 2.00 |
+| B1 BiLSTM-CRF | 88.63 ± 2.98 | 58.33 ± 7.23 |
+| B2 XLM-R | 94.85 ± 0.19 | 73.00 ± 1.00 |
+| M1 LayoutLMv3 | 96.77 ± 0.77 | 80.33 ± 2.31 |
+| M2 LiLT | 96.29 ± 0.25 | 77.67 ± 0.58 |
+
+LayoutLMv3 led LiLT by 0.48 points in mean test F1. The ordering reversed at seed 2024. Both layout models exceeded text-only B2 at every matched seed. With the seed-13 LiLT tagger, the three learned relation heads averaged 88.5% link F1 on test, compared with 91.7% on validation. [Frozen run at `7eaaa4c`](runs/test_final.json).
 
 ## Quick start
 

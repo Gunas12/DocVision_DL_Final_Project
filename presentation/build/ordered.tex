@@ -142,17 +142,20 @@ Better links leave fewer errors, but a smaller share of them is flagged.
 \end{frame}
 
 \begin{frame}{S9 Which model extracts receipt fields best?}\paceframe{}
-\centering
-\begin{tikzpicture}[x=.077cm,y=.69cm,font=\small]
-\foreach \name/\v/\y/\spread in {B0 rules/60.53/4/{},B1 BiLSTM-CRF/91.47/3/{\pm1.33},B2 XLM-R/96.39/2/{\pm0.33},M1 LayoutLMv3/97.18/1/{\pm0.36},M2 LiLT/97.31/0/{\pm0.04}}{
-  \node[anchor=east] at (0,\y) {\name};
-  \fill[teal!75!black] (0,\y-.22) rectangle (\v,\y+.22);
-  \node[anchor=west] at (\v,\y) {$\v\spread$};}
-\draw[gray] (0,-.48)--(100,-.48);
-\foreach \v in {0,50,100}{\node[below] at (\v,-.48) {\v};}
-\end{tikzpicture}
+\centering\small
+\begin{tabular}{lrrr}
+Model & Validation F1 & Test F1 & Test exact match \\ \hline
+B0 rules & $60.53$ & $61.49$ & $2.00$ \\
+B1 BiLSTM-CRF & $91.47\pm1.33$ & $88.63\pm2.98$ & $58.33\pm7.23$ \\
+B2 XLM-R & $96.39\pm0.33$ & $94.85\pm0.19$ & $73.00\pm1.00$ \\
+M1 LayoutLMv3 & $97.18\pm0.36$ & $96.77\pm0.77$ & $80.33\pm2.31$ \\
+M2 LiLT & $97.31\pm0.04$ & $96.29\pm0.25$ & $77.67\pm0.58$ \\
+\end{tabular}
 
-Validation field F1 (\%, mean $\pm$ sample SD for learned models).\par\small Simulated edits per holdout receipt: base rows 7.78; learned grouping 6.40; retrained row fallback 6.44.
+\medskip
+100 receipts per split. Scores in percent, mean $\pm$ sample SD across three seeds for learned models.\par
+LayoutLMv3 led on test and LiLT on validation. Both beat B2 at every test seed.\par
+Learned link F1 averaged 91.7\% on validation and 88.5\% on test.
 \end{frame}
 
 \begin{frame}{S10 How well do baselines tolerate OCR noise?}\paceframe{}

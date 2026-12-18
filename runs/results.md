@@ -1,8 +1,22 @@
 # Results
 
-Owner: user#4. Validation numbers until the agreed test day; every row links to a run id exported in this folder.
+Owner: user#4.
 
-## Main table
+## Official test
+
+On 100 held-out CORD receipts, each learned model used its three frozen checkpoints (seeds 13, 42 and 2024). Scores are percentages, reported as mean ± sample SD across seeds. The deterministic B0 ran once.
+
+| Model | Entity F1 (%) | Receipt tag exact match (%) |
+|---|---:|---:|
+| B0 rules | 61.49 | 2.00 |
+| B1 BiLSTM-CRF | 88.63 ± 2.98 | 58.33 ± 7.23 |
+| B2 XLM-R | 94.85 ± 0.19 | 73.00 ± 1.00 |
+| M1 LayoutLMv3 | 96.77 ± 0.77 | 80.33 ± 2.31 |
+| M2 LiLT | 96.29 ± 0.25 | 77.67 ± 0.58 |
+
+LayoutLMv3 led LiLT by 0.48 points in mean test F1. The ordering reversed at seed 2024. Both layout models exceeded text-only B2 at every matched seed. With the seed-13 LiLT tagger, the three learned relation heads averaged 88.5% link F1 on test, compared with 91.7% on validation. [All 13 runs and frozen checkpoint hashes](test_final.json).
+
+## Validation
 
 | Model | Field F1 | Exact match | Relation F1 | CPU tagger p50 / p95 (ms) | Review effort | Run id |
 |---|---|---|---|---|---|---|
