@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -10,6 +11,8 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
+
+from docvision.postprocess.decode import parse_amount
 
 _FIELD_NAMES = {
     "name": "ITEM_NAME",
@@ -47,6 +50,24 @@ def _read_corrections(path: Path) -> list[dict[str, Any]]:
     return records
 
 
+def _latest_corrections(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep the last record of every page; a reviewer may save the same page twice."""
+    latest: dict[Any, dict[str, Any]] = {}
+    for position, record in enumerate(records):
+        key = record.get("image_hash") or position
+        latest.pop(key, None)
+        latest[key] = record
+    return list(latest.values())
+
+
+def _run_name(examples: list[dict[str, Any]], checkpoint: Path, max_steps: int) -> str:
+    """Name a run after its inputs: the same inputs resume it, new inputs start another."""
+    from docvision.models.relation_head import weights_id
+
+    inputs = json.dumps([examples, weights_id(checkpoint), max_steps], sort_keys=True)
+    return f"run-{hashlib.sha256(inputs.encode()).hexdigest()[:12]}"
+
+
 def _normalize_text(value: str) -> str:
     return re.sub(r"[^\w]", "", value.casefold())
 
@@ -80,6 +101,9 @@ def _joined(words: list[str], indices: list[int]) -> str:
 def _same_text(left: str, right: str) -> bool:
     if left == right:
         return True
+    amounts = [parse_amount(re.sub(r"\s*([.,])\s*", r"\1", text)) for text in (left, right)]
+    if None not in amounts:
+        return amounts[0] == amounts[1]  # 1.00 is not 100, but 15.000 is 15000
     normalized = _normalize_text(left)
     return bool(normalized) and normalized == _normalize_text(right)
 
@@ -208,7 +232,7 @@ def finetune(
         or os.environ.get("DOCVISION_FEEDBACK_PATH", "data/feedback/corrections.jsonl")
     )
     corrections = _read_corrections(source)
-    examples = _prepare_examples(corrections)
+    examples = _prepare_examples(_latest_corrections(corrections))
     checkpoint_value = checkpoint_dir or os.environ.get("DOCVISION_MODEL_DIR")
     checkpoint = Path(checkpoint_value) if checkpoint_value else None
     has_checkpoint = checkpoint is not None and checkpoint.is_dir()
@@ -245,7 +269,7 @@ def finetune(
     target_dir = Path(
         output_dir
         or os.environ.get("DOCVISION_FINETUNE_DIR", "checkpoints/feedback-finetune")
-    )
+    ) / _run_name(examples, checkpoint, max_steps)
 
     from docvision.models.layoutlmv3_tagger import load_tagger
     from docvision.training.trainer import Trainer
