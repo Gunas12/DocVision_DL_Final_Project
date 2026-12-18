@@ -14,12 +14,16 @@ the position of a word on the receipt is the likely extra cue. B2 and M2 also di
 (multilingual XLM-R against English RoBERTa), so this comparison alone does not isolate layout; the ablations of M1
 change one signal at a time within one model.
 
-The image gives no measurable gain on CORD. M1 (0.9718) and M2 (0.9731) are not separated: the same-seed
-differences change sign ($+0.26$, $+0.37$ and $-0.25$ points), and the per-field differences go both ways (price
-0.989 for M2 against 0.975 for M1, but subtotal 0.958 against 0.978 and tax 0.940 against 0.954). M1 also varies
-more across seeds (standard deviation 0.36 against 0.04 points). The image is not free: M1 needs 0.62~s per
-optimizer step against 0.44~s and processes about half as many receipts per second
-(Table~\ref{tab:modelcost}). On this data M2 is therefore the better trade-off for the product.
+On entity F1 the image gives no measurable gain on CORD. M1 (0.9718) and M2 (0.9731) are not separated: the
+same-seed differences change sign ($+0.26$, $+0.37$ and $-0.25$ points for M2 minus M1), and the per-field
+differences go both ways (price 0.989 for M2 against 0.975 for M1, but subtotal 0.958 against 0.978 and tax 0.940
+against 0.954). M1 also varies more across seeds (standard deviation 0.36 against 0.04 points). This statement
+holds for entity F1 only. On exact match, the share of receipts with every word labelled correctly, M1 is ahead:
+82.33\% against 79.67\% (standard deviations 1.53 and 2.08 points). The gap of about 2.7 receipts in 100 is
+1.8 times its standard error over three seeds, so it is suggestive but not established. The image is not free:
+M1 needs 0.62~s per optimizer step against 0.44~s and processes about half as many receipts per second
+(Table~\ref{tab:modelcost}). On this data M2 is therefore the better trade-off for the product unless fully
+correct receipts matter more than speed and licence.
 
 \subsection{Error patterns}
 The validation split contains 933 entities, so one entity moves the overall F1 by about 0.1 points, and
