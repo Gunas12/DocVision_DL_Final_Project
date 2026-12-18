@@ -4,13 +4,13 @@ Owner: user#4. Validation numbers until the agreed test day; every row links to 
 
 ## Main table
 
-| Model | Field F1 | Exact match | Relation F1 | CPU latency (ms) | Review effort | Run id |
+| Model | Field F1 | Exact match | Relation F1 | CPU tagger p50 / p95 (ms) | Review effort | Run id |
 |---|---|---|---|---|---|---|
-| B0 Rule baseline | 0.6053 | 0.0200 | - | | | [Validation counts](baseline_robustness.json) |
-| B1 BiLSTM-CRF | 0.9147 ± 0.0133 | 0.6500 ± 0.0000 | - | | | [3 runs](b1_validation.json) |
+| B0 Rule baseline | 0.6053 | 0.0200 | - | 0.046 / 0.117 | | [Validation counts](baseline_robustness.json) |
+| B1 BiLSTM-CRF | 0.9147 ± 0.0133 | 0.6500 ± 0.0000 | - | 0.611 / 1.229 | | [3 runs](b1_validation.json) |
 | B2 XLM-R (text only) | 0.9639 ± 0.0033 | 0.7900 ± 0.0173 | - | | | [3 runs](b2_validation.json) |
 | M1 LayoutLMv3-base | 0.9718 ± 0.0036 | 0.8233 ± 0.0153 | - | | | [3 runs](m1_validation.json) |
-| M2 LiLT | 0.9731 ± 0.0004 | 0.7967 ± 0.0208 | - | | | [3 runs](m2_validation.json) |
+| M2 LiLT | 0.9731 ± 0.0004 | 0.7967 ± 0.0208 | - | 167.59 / 272.05 | | [3 runs](m2_validation.json) |
 
 ## Simulated correction effort on the feedback holdout
 
@@ -60,3 +60,7 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=src python -m docvision.training.
 ```
 
 B2, M1 and M2 report the same statistics on the same 100 validation receipts and seeds. Each seed used its best validation-F1 checkpoint (evaluation once per epoch, early stopping with patience 3); the JSON files re-score that checkpoint with `evaluation/metrics.field_scores`, and the micro F1 equals the logged value. Training logs of all user#2 runs are in [u2/](u2/README.md); commands, GPU memory and speed are in `docs/compute_plan.md`.
+
+## Demo CPU extraction
+
+The warm extraction call timed by the UI took 15.56 s at p50 and 41.47 s at p95 on ten demo JPEGs. Peak process RSS was 3.85 GiB. Timing covers image decoding, EasyOCR, LiLT, the matching relation head and validation rules. Startup, uploads, browser rendering and human review are outside this interval. The percentiles summarize this ten-image set. [Raw per-image timings and environment](demo_cpu_latency.json).
