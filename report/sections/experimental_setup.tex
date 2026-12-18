@@ -49,14 +49,16 @@ to the 0--1000 scale of LayoutLM~\cite{xu2020layoutlm}. Printed key words such a
 service charge, discount and total. Words of one line item share the CORD group id, which provides the supervision
 for the relation head. For DocBank we parse the annotation files (word, box, class) and keep one class per token
 without BIO tags; boxes are already on the 0--1000 scale. A DocBank page has on average 699 words in the training
-subset, more than the 512-token model input, so pages are split into windows.
-% TODO(user#1, confirm with user#2): window size and stride used for DocBank.
+subset, more than the 512-token model input, so pages are cut into consecutive windows of at most 510
+sub-tokens (plus two special tokens) without overlap (Section~\ref{sec:model}); the 9,994 training pages that
+contain words give 37,080 windows. CORD receipts are short and need no windowing.
 
 \subsection{Class balance}
 Both datasets are imbalanced. In CORD (Table~\ref{tab:cordstats}) unit price, service charge and discount are
 rare, with 620, 98 and 63 training entities. In the DocBank training subset the class \emph{paragraph} makes up 79.7\%
 of the 6,987,109 words, while \emph{date} has only 580. We therefore report per-field and per-class F1 and
-macro averages, with mean and standard deviation over three seeds, instead of accuracy alone.
+macro averages instead of accuracy alone. On CORD we give the mean and standard deviation over three seeds; the
+DocBank run uses a single seed (13) because of the compute budget, so DocBank numbers carry no seed variance.
 
 \begin{table}[t]
 \centering

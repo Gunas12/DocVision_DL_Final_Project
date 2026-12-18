@@ -1,21 +1,38 @@
 # Run the whole demo with one command:  docker compose up --build
 # API: http://localhost:8000/docs     UI: http://localhost:8501
-# DRAFT by user#1. Names marked ASSUMPTION must be agreed with user#5.
+#
+# Before the first start put the trained files next to this file (they are not in Git):
+#   checkpoints/lilt/                    folder written by save_pretrained (config.yaml, labels.json, weights)
+#   checkpoints/relation_head_lilt.npz   relation head trained on that tagger (training/train_relation.py)
+# Without them the demo falls back to the rule baseline B0 and heuristic grouping.
+#
+# The demo model is LiLT: the report recommends it (fast, MIT licence, needs no page image, and the
+# feedback loop stores no image). To demo LayoutLMv3 instead:
+#   DOCVISION_MODEL_NAME=layoutlmv3 DOCVISION_MODEL_DIR_LAYOUTLMV3=/app/checkpoints/layoutlmv3 docker compose up
+
+x-docvision-env:
+  &docvision-env # Variable names read by pipeline/infer.py, serve/api.py, serve/ui.py and feedback/store.py (user#5).
+  DOCVISION_MODEL_NAME: ${DOCVISION_MODEL_NAME:-lilt}
+  DOCVISION_MODEL_DIR_LILT: /app/checkpoints/lilt
+  DOCVISION_MODEL_DIR_LAYOUTLMV3: /app/checkpoints/layoutlmv3
+  DOCVISION_RELATION_HEAD: ${DOCVISION_RELATION_HEAD:-/app/checkpoints/relation_head_lilt.npz}
+  DOCVISION_OCR_BACKEND: easyocr
+  DOCVISION_FEEDBACK_PATH: /app/data/feedback/corrections.jsonl
+
+x-docvision-volumes: &docvision-volumes
+  - ./checkpoints:/app/checkpoints:ro # trained weights are not in Git
+  - ./data/feedback:/app/data/feedback # saved corrections (JSONL), shared by API and UI
+  - hf-cache:/home/app/.cache/huggingface # processor/tokenizer cache, works offline after the first run
+  - easyocr-cache:/home/app/.EasyOCR # OCR weights, downloaded once; start once with internet before the defence
+
 services:
   api:
     build: .
     image: docvision:cpu
     ports:
       - "8000:8000"
-    environment:
-      # Variable names read by pipeline/infer.py, serve/api.py and feedback/store.py (user#5).
-      DOCVISION_MODEL_DIR: /app/checkpoints/layoutlmv3 # folder written by save_pretrained (config.yaml, labels.json, weights)
-      DOCVISION_OCR_BACKEND: easyocr
-      DOCVISION_FEEDBACK_PATH: /app/data/feedback/corrections.jsonl
-    volumes:
-      - ./checkpoints:/app/checkpoints:ro # trained weights are not in Git
-      - ./data/feedback:/app/data/feedback # saved corrections (JSONL)
-      - hf-cache:/home/app/.cache/huggingface # processor/tokenizer cache, works offline after first run
+    environment: *docvision-env
+    volumes: *docvision-volumes
     healthcheck:
       test:
         [
@@ -31,20 +48,26 @@ services:
 
   ui:
     image: docvision:cpu
-    command: [
+    command:
+      [
         "streamlit",
         "run",
         "src/docvision/serve/ui.py",
         "--server.port=8501",
         "--server.address=0.0.0.0",
-      ] # ASSUMPTION: entry point
+      ]
     ports:
       - "8501:8501"
+    # The review UI runs the pipeline in its own process, so it needs the same checkpoint, relation head
+    # and feedback folder as the API. Without them it silently used B0 and wrote corrections to a private path.
     environment:
-      DOCVISION_API_URL: http://api:8000 # ASSUMPTION: variable read by serve/ui.py
+      <<: *docvision-env
+      DOCVISION_API_URL: http://api:8000
+    volumes: *docvision-volumes
     depends_on:
       api:
         condition: service_healthy
 
 volumes:
   hf-cache:
+  easyocr-cache:
