@@ -18,7 +18,7 @@ The interface uses Streamlit's wide layout with a 1366 px maximum content width 
 - The right panel provides editable line-item fields and document totals, confidence values, and validation warnings.
 - `Approve` accepts the result, `Save corrections` appends the prediction and corrected schema document to the feedback JSONL store, and `Skip` removes the entry from the active review list.
 - The correction counter reports the number of stored feedback records toward the suggested 50-correction retraining point.
-- `feedback/finetune.py` previews by default. Short CPU fine-tuning is opt-in and requires a configured model checkpoint plus at least two corrections that can be aligned to OCR words. Training state is resumable from the output directory.
+- `feedback/finetune.py` previews by default. Short CPU fine-tuning is opt-in and requires a configured LiLT checkpoint (corrections store no page image, so image-based LayoutLMv3 checkpoints are refused) plus at least two corrections that can be aligned to OCR words. Training state is resumable from the output directory.
 
 ## 3. Dashboard
 
