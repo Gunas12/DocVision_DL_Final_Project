@@ -1,2 +1,8 @@
-% Owner: user#4 - Metrics, baselines, protocol
-% Write only your own section. Keep claims backed by a table or figure.
+\section{Evaluation Setup}
+We scored the five field taggers on the same 100 official CORD validation receipts. Each learned model contributed one checkpoint for each of seeds 13, 42, and 2024, selected by its highest validation field F1. The earliest checkpoint won a tie. B0 uses deterministic rules and contributes one score. Because validation also determined checkpoint selection, these results describe development performance.
+
+Field F1 counts a prediction as correct when its type and complete word span match a reference entity in the same receipt. We pool counts before computing $2TP/(2TP+FP+FN)$. Document tag exact match is stricter: every word in a receipt must have the correct BIO tag. A single wrong tag makes that receipt a miss. For learned models, we report the mean and sample standard deviation across seeds.
+
+For the robustness experiment, B0 and B1 received identical simulated OCR errors at each severity, using noise seed 13. We scored the reference labels that survived each perturbation. A deleted word can remove a reference entity, so these scores describe extraction given a noisy transcript. For latency, each baseline processed one receipt per call on an AMD EPYC 9V45 CPU. After ten warm-up calls we timed five shuffled passes over the 100 receipts. Timing starts with words and boxes in memory and ends with predicted tags.
+
+Our planned review-effort comparison counts editable fields requiring correction per receipt, including zero for a correct receipt. It compares the tagger alone, the pipeline with grouping and validation, and the retrained pipeline on the same validation receipts, excluding receipts used for retraining.
