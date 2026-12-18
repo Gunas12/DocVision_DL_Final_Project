@@ -14,7 +14,20 @@ M2 LiLT & $97.31\pm0.04$ & $79.67\pm2.08$ \\ \bottomrule
 
 B0 placed 664 correct entities among 1,261 predictions for 933 reference entities. B1 raised mean field F1 by 30.94 percentage points. The highest two field scores were close: LiLT led LayoutLMv3 by 0.13 points, while LayoutLMv3 produced more fully correct tag sequences (Table~\ref{tab:u4-fields}). The two metrics answer different questions because field F1 gives credit for correct entities on partially correct receipts.
 
-Under low, medium, and high simulated OCR noise, B0 field F1 fell to 52.02, 35.06, and 18.04 percent; B1 reached 78.70, 60.13, and 46.11 percent. Even B1 lost nearly half its clean score under high noise. The comparison uses the same perturbations within each severity. In the seed-13 M1 ablation, removing word boxes reduced field F1 by 0.72 percentage points, removing images increased it by 0.79 points, and freezing the lower layers reduced it by 0.48 points. Each difference uses the full M1 checkpoint from the same seed.
+Under low, medium, and high simulated OCR noise, B0 field F1 fell to 52.02, 35.06, and 18.04 percent; B1 reached 78.70, 60.13, and 46.11 percent. Even B1 lost nearly half its clean score under high noise. The comparison uses the same perturbations within each severity. Table~\ref{tab:u4-ablation} compares each variant to full M1 at the same three seeds. Removing word boxes caused the largest mean drop.
+
+\begin{table}[t]
+\caption{M1 validation ablations. Field F1 is mean $\pm$ sample SD in percent; change is in percentage points.}
+\label{tab:u4-ablation}\centering
+\begin{tabular}{lrr}\toprule
+Variant & Field F1 & Change \\ \midrule
+Full M1 & $97.18\pm0.36$ & $0.00$ \\
+No word layout & $96.04\pm0.29$ & $-1.14$ \\
+No image & $97.33\pm0.49$ & $+0.15$ \\
+Frozen lower layers & $96.49\pm0.26$ & $-0.69$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 Warm CPU median and 95th-percentile tagging latency were 0.046 and 0.117 ms for B0 and 0.611 and 1.229 ms for B1 (seed 13, one PyTorch thread). Peak process memory was 18.2 and 213.3 MiB respectively. These intervals exclude OCR, model loading, relation extraction, and the review interface.
 
