@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import re
 from io import BytesIO
 from pathlib import Path
 from typing import Any, TypeAlias, cast
@@ -67,6 +68,22 @@ def _quad_box(quad: object) -> tuple[float, float, float, float]:
     )
 
 
+def _split_segment(
+    text: str, box: tuple[float, float, float, float]
+) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Split a multi-word segment; each word gets a width share by character position."""
+    x1, y1, x2, y2 = box
+    text = text.strip()
+    scale = (x2 - x1) / max(1, len(text))
+    return [
+        (
+            match.group(),
+            (x1 + match.start() * scale, y1, x1 + match.end() * scale, y2),
+        )
+        for match in re.finditer(r"\S+", text)
+    ]
+
+
 class OCREngine:
     """Run EasyOCR, PaddleOCR, or Tesseract with optional lazy dependencies."""
 
@@ -96,7 +113,11 @@ class OCREngine:
         failures: list[str] = []
         for backend in candidates:
             try:
-                pairs = self._run_backend(backend, image)
+                pairs = [
+                    word
+                    for text, box in self._run_backend(backend, image)
+                    for word in _split_segment(text, box)
+                ]
                 self.active_backend = backend
                 words = [text for text, _ in pairs]
                 boxes = [
