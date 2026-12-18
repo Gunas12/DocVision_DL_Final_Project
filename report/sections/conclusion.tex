@@ -28,6 +28,11 @@ retraining on corrections gave no further gain in the deployed setting (6.44). W
 The rare fields (service charge and discount) and arithmetic validation, which cannot detect two swapped amounts,
 remain the main failure cases.
 
+On the single official test evaluation, LayoutLMv3 led LiLT (96.8\% against 96.3\% entity F1), reversing the mean
+validation ranking, and both layout models exceeded the text-only transformer at every seed. Learned link F1 averaged
+88.5\% on test against 91.7\% on validation, so the linking gain is smaller on unseen receipts. These test scores come
+from one frozen commit and were not used for model selection.
+
 Future work follows from these limits: training with
 noisy OCR text, class weights for rare fields, a larger and more varied set of receipts, and a pilot with real
 reviewers to measure the correction effort directly.

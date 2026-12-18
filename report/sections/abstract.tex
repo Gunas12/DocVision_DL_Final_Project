@@ -10,7 +10,7 @@ seeds. On the validation split, layout-aware tagging reaches an entity-level F1 
 text-only transformer and 0.915 for the recurrent model, while removing the word layout costs 1.1 points and the page image adds no measurable gain beyond text and
 layout. Under simulated recognition noise the score of the layout-aware model falls from 0.973 to 0.917, 0.819 and
 0.660 at low, medium and high noise. A learned line-item link classifier raises linking accuracy from 88.7\% to 91.7\% compared with a geometric
-heuristic and lowers the number of erroneous validation receipts from 30 to 26. On a simulated correction holdout, the learned
+heuristic and lowers the number of erroneous validation receipts from 30 to 26. On the official test split, LayoutLMv3 leads with 96.8\% entity F1 and LiLT follows with 96.3\%, both above the text-only transformer at 94.9\%. On a simulated correction holdout, the learned
 linking and arithmetic rules cut the edits per receipt from 7.78 to 6.40. The weakest results are rare fields
 and unit price, and arithmetic validation cannot detect two swapped amounts. We release the code, frozen data splits,
 tracked runs and a containerised review interface at
