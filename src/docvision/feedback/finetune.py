@@ -153,8 +153,9 @@ def _align_feedback(record: dict[str, Any]) -> dict[str, Any] | None:
         match = _find_words(text, words, labels, indices)
         if match is None and _is_misread(text, words, labels, indices):
             match = indices
-        if match is not None:
-            _assign(labels, match, field_name)
+        if match is None:
+            return None  # labelling the missing field as O would be a wrong target
+        _assign(labels, match, field_name)
 
     if not any(label != "O" for label in labels):
         return None

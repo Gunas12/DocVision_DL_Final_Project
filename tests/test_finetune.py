@@ -95,3 +95,9 @@ def test_wrong_word_is_replaced_by_the_word_that_matches_the_correction():
     record = _record(["Cash", "10.00", "Total", "8.00"], [], total=("8.00", [1]))
 
     assert _align_feedback(record)["labels"] == ["O", "O", "O", "B-TOTAL"]
+
+
+def test_record_with_a_value_missing_from_ocr_is_not_used():
+    record = _record(["Tea", "4.00"], [{"name": ("Tea", [0])}], total=("98.75", []))
+
+    assert _align_feedback(record) is None
