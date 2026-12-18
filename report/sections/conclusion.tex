@@ -11,7 +11,7 @@ Third, the page image brings no measurable gain over text and layout on this dat
 is the better choice for the product; it is also faster and carries a permissive licence. Beyond the tagger, a learned
 link classifier improved line-item linking from 88.3\% to 90.2\% and reduced the erroneous validation receipts from 28
 to 23, but its flags are slightly less precise than those of the heuristic, so the two should be compared on
-the final system rather than on linking alone.
+the final system rather than on linking alone. On the held-out test, LayoutLMv3 led LiLT by 0.48 points in mean entity F1. Both beat the text-only model across all three seeds.
 
 The results have limits that affect how far they can be trusted. The validation split holds only 100 receipts and 933
 entities, so one entity moves the overall F1 by about 0.1 points and differences between the two layout models lie
@@ -20,8 +20,7 @@ order of models that are close. A controlled ablation inside LayoutLMv3 isolates
 while removing the image changes it by +0.15 points, within the seed spread; freezing the lower layers costs 0.69 points.
 All models were trained on the clean ground-truth text of CORD, whereas the demo uses a real OCR engine. Simulated noise
 lowers the F1 of LiLT from 0.973 to 0.917, 0.819 and 0.660 at low, medium and high levels, and that of the recurrent
-baseline from 0.915 to 0.787, 0.601 and 0.461; whether layout protects against noise better than text alone stays open until the
-text-only transformer is scored on the same perturbations. Real OCR accuracy was not measured end to end.
+baseline from 0.915 to 0.787, 0.601 and 0.461. On those same perturbations, LiLT led the text-only transformer by 3.49, 5.49 and 4.97 points. Real OCR accuracy was not measured end to end.
 Finally, the central product claim, that validation and correction lower the manual effort per document, is supported
 only by a simulated correction loop: learned linking and rules reduced the edits per receipt from 7.78 to 6.40, while
 retraining on corrections gave no further gain in the deployed setting (6.44). We did not measure the reduction with real reviewers.
@@ -29,5 +28,5 @@ The rare fields (service charge and discount) and arithmetic validation, which c
 remain the main failure cases.
 
 Future work follows from these limits: training with
-noisy OCR text, a paired noise comparison with the text-only model, class weights for rare fields, a larger and more varied set of receipts, and a pilot with real
+noisy OCR text, class weights for rare fields, a larger and more varied set of receipts, and a pilot with real
 reviewers to measure the correction effort directly.
